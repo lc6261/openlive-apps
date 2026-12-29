@@ -11,6 +11,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. */
   const project = 'lc6261/openlive-apps';
   const repo = 'https://github.com/' + project;
   const api = 'https://api.github.com/repos/' + project;
+  const hosted = ['ihaveaplan.live','www.ihaveaplan.live'].includes(location.hostname);
   const labels = {commit:'提交', issue:'议题', pr:'拉取请求', fork:'派生'};
   const dateFormat = new Intl.DateTimeFormat('zh-CN', {
     year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false
@@ -58,7 +59,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. */
       const data = await response.json();
       if (!Array.isArray(data)) return {};
       const rows = data.map(convert).filter(Boolean).sort(newest).slice(0, 12);
-      return data.length && !rows.length ? {} : {rows};
+      return data.length && !rows.length ? {} : {rows, asOf: Date.parse(response.headers.get('X-Feed-As-Of') || '')};
     } catch {
       return {};
     } finally {
@@ -104,14 +105,17 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. */
         if(rows?.length)feed.replaceChildren(...rows.slice(0,5).map(row));
       }
       const [c, i, f] = await Promise.all([
-        load(api + '/commits?per_page=12', commit),
-        load(api + '/issues?state=all&sort=created&direction=desc&per_page=12', issue),
-        load(api + '/forks?sort=newest&per_page=12', fork)
+        load(hosted ? '/studio/github/commits' : api + '/commits?per_page=12', commit),
+        load(hosted ? '/studio/github/issues' : api + '/issues?state=all&sort=created&direction=desc&per_page=12', issue),
+        load(hosted ? '/studio/github/forks' : api + '/forks?sort=newest&per_page=12', fork)
       ]);
       const parts = [c, i, f];
       const source = [];
       const connected = parts.some(p => p.rows);
-      if (connected) source.push('GitHub 更新于 ' + dateFormat.format(new Date()));
+      const dates=parts.map(p=>p.asOf).filter(Number.isFinite);
+      if (connected) source.push(hosted
+        ? 'GitHub 快照' + (dates.length?' · ' + dateFormat.format(Math.min(...dates)):' · 按需更新')
+        : 'GitHub 更新于 ' + dateFormat.format(new Date()));
       if (parts.some(p => !p.rows)) {
         if (parts.some(p => p.limited)) source.push('GitHub 访问受限');
         else source.push(connected ? '部分接口不可用' : 'GitHub 暂不可用');

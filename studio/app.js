@@ -20,7 +20,7 @@ function el(tag,cls,text){
 }
 function link(text,cls,href){
   const node=el('a',cls,text);node.href=href;
-  if(href.startsWith('https://')){node.target='_blank';node.rel='noopener'}
+  if(node.origin!==location.origin && node.protocol==='https:'){node.target='_blank';node.rel='noopener'}
   return node;
 }
 function button(text,cls,click){
