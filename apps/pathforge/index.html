@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>寻路实验室 · PathForge Arena</title>
+<style>
+:root{--accent:#007d5b;--on:#fff;--ink:#1b2824;--muted:#56665e;--line:#dce3dd;--paper:#f8f9f6;--wash:color-mix(in srgb,var(--accent) 9%,white);--mono:ui-monospace,Consolas,monospace;accent-color:var(--accent)}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 30px 42px;max-width:1260px;color:var(--ink);background:var(--paper);font:15px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+nav,header,.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+nav{justify-content:space-between;min-height:60px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+nav a{display:inline-flex;align-items:center;gap:8px;color:inherit;font-weight:600;text-decoration:none}
+nav a:hover{text-decoration:underline}
+nav small{font:13px var(--mono);letter-spacing:.02em;color:var(--muted)}
+header{align-items:center;padding:28px 0 22px;gap:16px}
+header div{flex:1;min-width:0}
+header svg{width:52px;height:52px;padding:12px;border-radius:14px;background:var(--accent);color:var(--on)}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,31px);line-height:1.35;letter-spacing:-.02em;overflow-wrap:anywhere}
+header p{color:var(--muted);margin-top:5px;font-size:14px}
+button,select,input,textarea{color:inherit;font:inherit}
+button,select,input{border:1px solid var(--line);border-radius:9px;min-width:0;padding:8px 12px;min-height:40px;background:white;font-size:14px}
+button,select{cursor:pointer}button{font-weight:550}
+button:where(:not(#board button,.pad)):hover,select:hover{border-color:var(--accent);background:var(--wash)}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #589bc7;outline-offset:2px}
+.primary,.primary:hover{background:var(--accent);color:var(--on);border-color:transparent}
+.primary:hover{filter:brightness(.94)}
+.panel{border:1px solid var(--line);background:white;border-radius:15px;padding:16px}
+.push{margin-left:auto}
+.note{font-size:13px;color:var(--muted)}
+.danger,.warn{color:#a03f25}
+#notice{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);border-radius:12px;max-width:90vw;width:max-content;background:#192922;color:#fff;padding:12px 22px;box-shadow:0 5px 20px #14292021;z-index:2}
+#notice:empty{display:none}
+@media(max-width:650px){body{padding:0 14px 28px}nav{min-height:52px}nav small{font-size:11px}header{padding:20px 0;gap:12px}header svg{width:42px;height:42px;padding:9px;align-self:flex-start}header p{font-size:13px}.panel{padding:12px}input,select{font-size:16px}.row{gap:8px}}
+main{max-width:1060px;margin:auto}
+#stats{font-size:14px;font-variant-numeric:tabular-nums}
+#board{display:grid;gap:2px;padding:4px;border-radius:10px;margin:18px 0;background:#dce4de;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}
+#board button{border:0;aspect-ratio:1;min-height:0;min-width:0;border-radius:4px;padding:0;font-weight:900;line-height:1;font-size:clamp(10px,2vw,20px)}
+#board button:focus-visible{z-index:1}
+#board button:disabled{cursor:default;opacity:1}
+#board button:hover:not(:disabled){outline:2px solid var(--accent);z-index:1}
+.visited{background:#c8def3}.path{background:#efba46}.start{background:var(--accent);color:var(--on)}.goal{background:#ba5332;color:#fff}.wall{background:#243733}
+.legend{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}
+.legend b{width:13px;height:13px;border-radius:3px;display:inline-block}
+.foot{justify-content:center;gap:18px}
+@media(max-width:720px){#stats{width:100%}#board{gap:1px;padding:2px}#board button{border-radius:2px;font-size:10px}.foot{gap:8px}}
+@media(max-width:470px){#board{margin:14px -6px}.toolbar{display:grid;grid-template-columns:1fr 1fr}.toolbar button{width:100%}.toolbar #stats{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<nav><a href="../../"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M20 12H4m7-7-7 7 7 7"/></svg>软件广场</a><small>PathForge Arena &nbsp;v1.0.0 · <a href="https://github.com/lc6261/openlive-apps/tree/main/apps/pathforge" target="_blank" rel="noopener">源码</a></small></nav>
+<header><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M8 18h9a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h9"/></svg>
+<div><h1 id="title">寻路实验室</h1><p>点选格子添加或移除障碍，再比较 A* 和 BFS 的搜索过程。</p></div></header>
+<main><section class="panel">
+  <div class="row toolbar">
+    <button class="primary" id="astar">运行 A*</button><button id="bfs">运行 BFS</button>
+    <button id="maze">随机迷宫</button><button id="clear">清空障碍</button>
+    <span id="stats" class="push" role="status"></span>
+  </div>
+  <div id="board" aria-label="寻路网格"></div>
+  <div class="row foot">
+    <span class="legend"><b class="start"></b>起点</span><span class="legend"><b class="goal"></b>终点</span>
+    <span class="legend"><b class="wall"></b>障碍</span><span class="legend"><b class="visited"></b>已访问</span>
+    <span class="legend"><b class="path"></b>最短路径</span>
+  </div>
+</section></main>
+<div id="notice" role="status"></div>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.hash.slice(1) || location.search);
+const title = (params.get('name') || '').trim();
+if (title) {
+  $('title').textContent = title;
+  document.title = title + ' · PathForge Arena';
+}
+const keyPart = params.get('variant') || '';
+const variant = /^[A-Za-z0-9-]+$/.test(keyPart) ? keyPart : 'base';
+const option = params.get('option') || '';
+const color = params.get('accent') || '';
+if (/^[a-fA-F0-9]{6}$/.test(color)) {
+  const style = document.documentElement.style;
+  style.setProperty('--accent', '#' + color);
+  const [r,g,b] = color.match(/../g).map(hex => {
+    const n = parseInt(hex,16)/255;
+    return n <= 0.04045 ? n/12.92 : ((n+0.055)/1.055)**2.4;
+  });
+  style.setProperty('--on', .2126*r + .7152*g + .0722*b > .179 ? '#000' : '#fff');
+}
+let feedback;
+function notify(message) {
+  clearTimeout(feedback);
+  $('notice').textContent = message;
+  feedback = setTimeout(() => { $('notice').textContent = ''; }, 3400);
+}
+function createGrid(cols = 24, rows = 14) {
+  const walls = new Set();
+  const key = (x, y) => x + ',' + y;
+  return {
+    cols, rows, start: [1, Math.floor(rows / 2)], goal: [cols - 2, Math.floor(rows / 2)], walls, key,
+    toggleWall(x, y) {
+      const k = key(x, y);
+      if (k === key(...this.start) || k === key(...this.goal)) return;
+      if (walls.has(k)) walls.delete(k); else walls.add(k);
+    },
+    neighbors(x, y) {
+      const out = [];
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (nx >= 0 && nx < cols && ny >= 0 && ny < rows && !walls.has(key(nx, ny))) out.push([nx, ny]);
+      }
+      return out;
+    }
+  };
+}
+function solvePath(grid, mode = 'astar') {
+  const t0 = performance.now ? performance.now() : Date.now();
+  const startK = grid.key(...grid.start);
+  const goalK = grid.key(...grid.goal);
+  const open = [{ pos: grid.start, g: 0, f: 0 }];
+  const came = new Map();
+  const gScore = new Map([[startK, 0]]);
+  const visited = [];
+  const seen = new Set();
+
+  while (open.length) {
+    if (mode === 'astar') open.sort((a, b) => a.f - b.f);
+    const cur = open.shift();
+    const ck = grid.key(...cur.pos);
+    if (seen.has(ck)) continue;
+    seen.add(ck);
+    visited.push(ck);
+    if (ck === goalK) {
+      const path = [];
+      let p = goalK;
+      while (p) { path.push(p); p = came.get(p); }
+      return { found: true, visited, path: path.reverse(), ms: +(performance.now()-t0).toFixed(2) };
+    }
+    for (const nb of grid.neighbors(...cur.pos)) {
+      const nk = grid.key(...nb);
+      const ng = cur.g + 1;
+      if (!gScore.has(nk) || ng < gScore.get(nk)) {
+        gScore.set(nk, ng);
+        came.set(nk, ck);
+        const h = mode === 'astar' ? Math.abs(nb[0] - grid.goal[0]) + Math.abs(nb[1] - grid.goal[1]) : 0;
+        open.push({ pos: nb, g: ng, f: ng + h });
+      }
+    }
+  }
+  return { found: false, visited, path: [], ms: +(performance.now()-t0).toFixed(2) };
+}
+function generateMaze(grid) {
+  grid.walls.clear();
+  for (let x = 2; x < grid.cols - 2; x += 2) {
+    const gap = 1 + Math.floor(Math.random() * (grid.rows - 2));
+    for (let y = 0; y < grid.rows; y++) {
+      if (y === gap || y === gap - 1) continue;
+      if (Math.random() < 0.78) grid.toggleWall(x, y);
+    }
+  }
+  return grid.walls.size;
+}
+
+const [cols,rows] = option==='small' ? [14,8] : option==='large' ? [32,18] : [22,12];
+const grid = createGrid(cols,rows);
+const board = $('board');
+board.style.setProperty('--cols',cols);
+const cells = new Map();
+const start = grid.key(...grid.start);
+const goal = grid.key(...grid.goal);
+let animation;
+function reset() {
+  cancelAnimationFrame(animation);
+  for (const [id,cell] of cells) {
+    cell.className = id===start ? 'start' : id===goal ? 'goal' : grid.walls.has(id) ? 'wall' : '';
+    if (!cell.disabled) cell.setAttribute('aria-pressed',String(grid.walls.has(id)));
+  }
+  $('stats').textContent = cols + ' × ' + rows + ' 网格 · ' + grid.walls.size + ' 个障碍';
+}
+for (let y=0;y<rows;y++) {
+  for (let x=0;x<cols;x++) {
+    const id = grid.key(x,y);
+    const cell = document.createElement('button');
+    const endpoint = (id===start || id===goal);
+    cell.disabled = endpoint;
+    cell.textContent = id===start ? 'S' : id===goal ? 'G' : '';
+    cell.setAttribute('aria-label',id===start ? '起点' : id===goal ? '终点' : '切换第'+(y+1)+'行第'+(x+1)+'列障碍');
+    cell.onclick = () => { grid.toggleWall(x,y);reset(); };
+    cells.set(id,cell);
+    board.append(cell);
+  }
+}
+function run(mode) {
+  reset();
+  const result = solvePath(grid,mode);
+  const label = mode==='astar' ? 'A*' : 'BFS';
+  const count = result.visited.length;
+  const chunk = matchMedia('(prefers-reduced-motion: reduce)').matches ? count : Math.max(1,Math.ceil(count / 42));
+  let i = 0;
+  $('stats').textContent = label + ' 搜索中…';
+  function mark(id,state) { if (id!==start && id!==goal) cells.get(id).className = state; }
+  function advance() {
+    for (const id of result.visited.slice(i,i+chunk)) mark(id,'visited');
+    i += chunk;
+    if (i<count) { animation=requestAnimationFrame(advance); return; }
+    for (const id of result.path) mark(id,'path');
+    const route = result.found ? '最短 ' + (result.path.length-1) + ' 步' : '无法到达';
+    $('stats').textContent = label + ' · 访问 ' + count + ' 格 · ' + route + ' · ' + result.ms + ' ms';
+  }
+  advance();
+}
+$('astar').onclick = () => run('astar');
+$('bfs').onclick = () => run('bfs');
+$('maze').onclick = () => { generateMaze(grid);reset(); };
+$('clear').onclick = () => {grid.walls.clear();reset();};
+reset();
+})();
+</script>
+</body>
+</html>

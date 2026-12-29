@@ -1,0 +1,25 @@
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 472 234">
+<defs>
+<pattern id="g" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".96" fill="#bccfc0"/></pattern>
+<radialGradient id="v"><stop offset=".56" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<mask id="fade"><rect width="472" height="234" fill="url(#v)"/></mask>
+<g id="tile" stroke="#1a4239" stroke-width="1.6" stroke-linejoin="round"><path d="M-51 -3v11q0 4 6 7L-8 36Q0 40 8 36L46 15Q51 12 51 8V-3" fill="#fff"/><path d="M-46 -9 -8 -30Q0 -34 8 -30L46 -9Q56 -3 46 3L8 24Q0 28 -8 24L-46 3Q-56 -3 -46 -9Z"/></g>
+<path id="spark" d="M0 -11Q1 -1 10 0Q1 1 0 11Q-1 1 -10 0Q-1 -1 0 -11Z" fill="#174936"/>
+</defs>
+<rect width="472" height="234" fill="url(#g)" mask="url(#fade)"/>
+<g fill="none" stroke="#358669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<path d="M82 98 182 45 270 95 370 41M224 105 344 173 438 120M186 115 85 173 153 211"/>
+<path d="M125 44 318 155 M395 111 197 221M47 133 243 26" stroke-dasharray="3 6" opacity=".45"/>
+<g fill="#f9faf6"><circle cx="82" cy="98" r="5"/><circle cx="182" cy="45" r="5"/><circle cx="438" cy="120" r="5"/><circle cx="153" cy="211" r="5"/></g></g>
+<g transform="translate(359 53)"><use href="#tile" fill="#ffcc79"/><path d="M-23 -1 -7 -10M-12 5 12 -9M0 10 18 0" stroke="#73441f" stroke-width="6" stroke-linecap="round"/></g>
+<g transform="translate(101 162)"><use href="#tile" fill="#c2b6ff"/><path d="M-23 -3 -10 -10 -8 -2 7 -11 M3 6 18 -3M4 -4 15 2" stroke="#433b7e" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" fill="none"/></g>
+<g transform="translate(350 168)"><use href="#tile" fill="#9ed4ff"/><path d="M-22 -4 -15 -8M-17 1 -3 -7M-11 6 12 -7M1 7 16 -2M12 8 19 4" fill="none" stroke="#244f76" stroke-linecap="round" stroke-width="4"/></g>
+<g transform="translate(220 116) scale(1.35)">
+<use href="#tile" y="12" fill="#9bdfbd"/><use href="#tile" y="1" fill="#c1ffab"/><use href="#tile" y="-10" fill="#007d5b"/>
+<g transform="translate(0 -13) scale(1 .56) rotate(-32)" stroke="#e9ffd7" stroke-width="4" stroke-linecap="round" fill="none">
+<path d="M-12 -12V7Q-12 12 -6 12H9Q14 12 14 6V-8M3 12V24"/><circle cx="-12" cy="-16" r="5"/><circle cx="14" cy="-13" r="5"/><circle cx="3" cy="28" r="5"/></g></g>
+<use href="#spark" x="122" y="54"/><use href="#spark" x="284" y="36"/><use href="#spark" x="408" y="97"/><use href="#spark" x="255" y="197"/>
+</svg>

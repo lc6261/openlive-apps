@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>节奏鼓机 · WaveLab Synth</title>
+<style>
+:root{--accent:#007d5b;--on:#fff;--ink:#1b2824;--muted:#56665e;--line:#dce3dd;--paper:#f8f9f6;--wash:color-mix(in srgb,var(--accent) 9%,white);--mono:ui-monospace,Consolas,monospace;accent-color:var(--accent)}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:0 30px 42px;max-width:1260px;color:var(--ink);background:var(--paper);font:15px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+nav,header,.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+nav{justify-content:space-between;min-height:60px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+nav a{display:inline-flex;align-items:center;gap:8px;color:inherit;font-weight:600;text-decoration:none}
+nav a:hover{text-decoration:underline}
+nav small{font:13px var(--mono);letter-spacing:.02em;color:var(--muted)}
+header{align-items:center;padding:28px 0 22px;gap:16px}
+header div{flex:1;min-width:0}
+header svg{width:52px;height:52px;padding:12px;border-radius:14px;background:var(--accent);color:var(--on)}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,31px);line-height:1.35;letter-spacing:-.02em;overflow-wrap:anywhere}
+header p{color:var(--muted);margin-top:5px;font-size:14px}
+button,select,input,textarea{color:inherit;font:inherit}
+button,select,input{border:1px solid var(--line);border-radius:9px;min-width:0;padding:8px 12px;min-height:40px;background:white;font-size:14px}
+button,select{cursor:pointer}button{font-weight:550}
+button:where(:not(#board button,.pad)):hover,select:hover{border-color:var(--accent);background:var(--wash)}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #589bc7;outline-offset:2px}
+.primary,.primary:hover{background:var(--accent);color:var(--on);border-color:transparent}
+.primary:hover{filter:brightness(.94)}
+.panel{border:1px solid var(--line);background:white;border-radius:15px;padding:16px}
+.push{margin-left:auto}
+.note{font-size:13px;color:var(--muted)}
+.danger,.warn{color:#a03f25}
+#notice{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);border-radius:12px;max-width:90vw;width:max-content;background:#192922;color:#fff;padding:12px 22px;box-shadow:0 5px 20px #14292021;z-index:2}
+#notice:empty{display:none}
+@media(max-width:650px){body{padding:0 14px 28px}nav{min-height:52px}nav small{font-size:11px}header{padding:20px 0;gap:12px}header svg{width:42px;height:42px;padding:9px;align-self:flex-start}header p{font-size:13px}.panel{padding:12px}input,select{font-size:16px}.row{gap:8px}}
+.controls{gap:16px}.controls label{font-size:14px}.transport{font-weight:650;min-width:109px}
+#bpm{padding:0;width:clamp(125px,20vw,250px)}
+#tempo{display:inline-block;min-width:4.8em;font:600 16px var(--mono)}
+.wv-scope{display:block;width:100%;height:108px;background:#122921;border-radius:10px;margin:16px 0}
+#pads{display:grid;grid-template-columns:66px repeat(16,minmax(0,1fr));gap:7px;align-items:center;margin-bottom:18px}
+.pad{aspect-ratio:1.35;min-height:0;border:1px solid #d9e1da;background:#edf1ed;padding:0}
+.pad.beat{background:#dbe4dd}.pad[aria-pressed=true]{background:var(--tone);border-color:transparent}
+.pad.now{outline:2px solid var(--ink);outline-offset:1px}
+.track{font-size:14px;font-weight:600}.step{font:12px var(--mono);text-align:center;color:var(--muted)}
+#presets{border-top:1px solid var(--line);padding-top:16px}
+#presets button[aria-pressed=true]{background:var(--wash);border-color:var(--accent)}
+@media(max-width:860px){.controls{gap:8px}.waveform{margin-left:0}#pads{gap:4px;grid-template-columns:48px repeat(16,minmax(0,1fr))}.pad{border-radius:5px;aspect-ratio:auto;height:34px}}
+@media(max-width:620px){#pads{grid-template-columns:48px repeat(8,minmax(0,1fr));gap:6px}.pad{height:36px}.track{font-size:13px}.controls{justify-content:space-between}#bpm{flex:1;min-width:90px}#clear{margin-left:0}#presets{gap:6px}#presets button{padding:7px 9px}.wv-scope{height:76px}}
+</style>
+</head>
+<body>
+<nav><a href="../../"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M20 12H4m7-7-7 7 7 7"/></svg>软件广场</a><small>WaveLab Synth &nbsp;v1.0.0 · <a href="https://github.com/lc6261/openlive-apps/tree/main/apps/pixel-synth" target="_blank" rel="noopener">源码</a></small></nav>
+<header><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M3 10v4m4-8v12m5-16v20m5-15v10m4-7v4"/></svg>
+<div><h1 id="title">节奏鼓机</h1><p>点亮音轨上的格子，编排 16 步循环节奏。切换预设会替换当前节奏。</p></div></header>
+<main><section class="panel">
+  <div class="row controls">
+    <button id="play" class="primary transport">▶ 循环播放</button>
+    <label for="bpm" id="tempo"></label><input type="range" min="70" max="160" id="bpm" aria-label="速度 BPM">
+    <label class="push waveform">合成器波形
+      <select id="wave"><option value="triangle">三角波</option><option value="sawtooth">锯齿波</option><option value="sine">正弦波</option><option value="square">方波</option></select>
+    </label>
+  </div>
+  <div id="scope" aria-hidden="true"></div>
+  <div id="pads"></div>
+  <div class="row" id="presets">
+    <span class="note">节奏预设</span>
+    <button data-name="default">自然</button><button data-name="house">House</button><button data-name="lofi">Lo-Fi</button><button data-name="acid">Acid</button>
+    <button id="clear" class="push">清空节奏</button>
+  </div>
+</section></main>
+<div id="notice" role="status"></div>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.hash.slice(1) || location.search);
+const title = (params.get('name') || '').trim();
+if (title) {
+  $('title').textContent = title;
+  document.title = title + ' · WaveLab Synth';
+}
+const keyPart = params.get('variant') || '';
+const variant = /^[A-Za-z0-9-]+$/.test(keyPart) ? keyPart : 'base';
+const option = params.get('option') || '';
+const color = params.get('accent') || '';
+if (/^[a-fA-F0-9]{6}$/.test(color)) {
+  const style = document.documentElement.style;
+  style.setProperty('--accent', '#' + color);
+  const [r,g,b] = color.match(/../g).map(hex => {
+    const n = parseInt(hex,16)/255;
+    return n <= 0.04045 ? n/12.92 : ((n+0.055)/1.055)**2.4;
+  });
+  style.setProperty('--on', .2126*r + .7152*g + .0722*b > .179 ? '#000' : '#fff');
+}
+let feedback;
+function notify(message) {
+  clearTimeout(feedback);
+  $('notice').textContent = message;
+  feedback = setTimeout(() => { $('notice').textContent = ''; }, 3400);
+}
+function createAudioEngine() {
+  let ctx = null;
+  let analyser = null;
+  const ensure = () => {
+    if (!ctx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      ctx = new Ctx();
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      const master = ctx.createGain();
+      master.gain.value = 0.45;
+      analyser.connect(master);
+      master.connect(ctx.destination);
+    }
+    if (ctx.state === 'suspended') ctx.resume().catch(() => notify('无法播放，请检查声音权限。'));
+    return ctx;
+  };
+  const trigger = (voice, step = 0, wave = 'triangle') => {
+    const c = ensure();
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    if (voice === 'kick') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(145, now);
+      osc.frequency.exponentialRampToValueAtTime(38, now + 0.14);
+      gain.gain.setValueAtTime(0.7, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain); gain.connect(analyser);
+      osc.start(now); osc.stop(now + 0.23);
+    } else if (voice === 'snare') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.08);
+      gain.gain.setValueAtTime(0.4, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.connect(gain); gain.connect(analyser);
+      osc.start(now); osc.stop(now + 0.13);
+    } else if (voice === 'hat') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(920, now);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      osc.connect(gain); gain.connect(analyser);
+      osc.start(now); osc.stop(now + 0.05);
+    } else {
+      const scale = [130.81, 146.83, 164.81, 196.0, 220.0, 261.63, 293.66, 329.63];
+      osc.type = wave;
+      osc.frequency.setValueAtTime(scale[step % scale.length], now);
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain); gain.connect(analyser);
+      osc.start(now); osc.stop(now + 0.25);
+    }
+  };
+  return { trigger, getAnalyser: () => analyser, ensure };
+}
+const TRACKS = ['kick', 'snare', 'hat', 'synth'];
+const DEFAULT_PATTERN = {
+  kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,1,0],
+  snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+  hat:   [1,0,1,0, 1,0,1,1, 1,0,1,0, 1,1,1,0],
+  synth: [1,0,0,1, 0,0,1,0, 1,0,0,0, 0,1,0,1]
+};
+function mountScope(engine) {
+  const canvas = document.createElement('canvas');
+  canvas.className = 'wv-scope';
+  canvas.width = 960;
+  canvas.height = 110;
+  const g = canvas.getContext('2d');
+  if (!g) return canvas;
+  const loop = () => {
+    if (!canvas.isConnected) return;
+    g.fillStyle = '#122921';
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.strokeStyle = '#426052';
+    g.beginPath(); g.moveTo(0, 55); g.lineTo(canvas.width, 55); g.stroke();
+    const an = engine.getAnalyser();
+    if (an) {
+      const buf = new Uint8Array(an.frequencyBinCount);
+      an.getByteTimeDomainData(buf);
+      g.strokeStyle = '#7af5c1';
+      g.lineWidth = 2;
+      g.beginPath();
+      const slice = canvas.width / buf.length;
+      for (let i = 0; i < buf.length; i++) {
+        const y = (buf[i] / 128) * 55;
+        if (i === 0) g.moveTo(0, y); else g.lineTo(i * slice, y);
+      }
+      g.stroke();
+    }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+  return canvas;
+}
+const PRESETS = {
+  house: {
+    kick:  [1,0,0,0, 1,0,0,0, 1,0,0,0, 1,0,0,0],
+    snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,0],
+    hat:   [0,0,1,0, 0,0,1,0, 0,0,1,0, 0,0,1,1],
+    synth: [1,0,0,1, 0,0,1,0, 0,1,0,0, 1,0,1,0]
+  },
+  lofi: {
+    kick:  [1,0,0,0, 0,0,1,0, 0,1,0,0, 0,0,0,0],
+    snare: [0,0,0,0, 1,0,0,0, 0,0,0,0, 1,0,0,1],
+    hat:   [1,0,1,0, 1,0,1,0, 1,0,1,0, 1,0,1,0],
+    synth: [1,0,0,0, 0,1,0,0, 1,0,0,1, 0,0,1,0]
+  },
+  acid: {
+    kick:  [1,0,0,1, 1,0,0,0, 1,0,1,0, 1,0,0,0],
+    snare: [0,0,0,0, 1,0,0,1, 0,0,0,0, 1,0,1,0],
+    hat:   [1,1,1,1, 1,0,1,1, 1,1,1,0, 1,1,1,1],
+    synth: [1,1,0,1, 0,1,1,0, 1,0,1,1, 0,1,0,1]
+  }
+};
+
+const names = {kick:'底鼓',snare:'军鼓',hat:'踩镲',synth:'合成器'};
+const colors = {kick:'var(--accent)',snare:'#d35f3c',hat:'#e1a037',synth:'#5282cb'};
+const engine = createAudioEngine();
+const options = {default:DEFAULT_PATTERN,...PRESETS};
+const clone = pattern => JSON.parse(JSON.stringify(pattern));
+let pattern = clone(DEFAULT_PATTERN);
+let step = -1, timer = null;
+const compact = matchMedia('(max-width:620px)');
+const tempo = $('bpm');
+const bpm = Number(option);
+tempo.value = Number.isInteger(bpm) && bpm >= 70 && bpm <= 160 ? bpm : 118;
+$('scope').append(mountScope(engine));
+const sequence = $('pads');
+const buttons = [...$('presets').querySelectorAll('[data-name]')];
+function selectPreset(name) {
+  for (const b of buttons) b.setAttribute('aria-pressed',String(b.dataset.name===name));
+}
+function sound(voice, index) {
+  try {engine.trigger(voice,index,$('wave').value);}
+  catch {stop();notify('声音不可用，请使用支持 Web Audio 的浏览器。');}
+}
+function draw() {
+  sequence.replaceChildren();
+  const width = compact.matches ? 8 : 16;
+  for (let from=0;from<16;from+=width) {
+    sequence.append(document.createElement('span'));
+    for (let i=from;i<from+width;i++) {
+      const num = document.createElement('span');
+      num.textContent = String(i+1);
+      num.className = 'step';
+      sequence.append(num);
+    }
+    for (const voice of TRACKS) {
+      const track = document.createElement('span');
+      track.textContent = names[voice];
+      track.className = 'track';
+      sequence.append(track);
+      for (let i=from;i<from+width;i++) {
+        const b = document.createElement('button');
+        b.className = 'pad' + (i%4===0 ? ' beat' : '');
+        b.style.setProperty('--tone',colors[voice]);
+        b.dataset.index = i;
+        b.setAttribute('aria-label',names[voice]+' 第 '+(i+1)+' 步');
+        b.setAttribute('aria-pressed',String(Boolean(pattern[voice][i])));
+        b.onclick = () => {
+          pattern[voice][i] ^= 1;
+          b.setAttribute('aria-pressed',String(Boolean(pattern[voice][i])));
+          if (pattern[voice][i]) sound(voice,i);
+          selectPreset(null);
+        };
+        sequence.append(b);
+      }
+    }
+  }
+  markStep();
+}
+function markStep() {
+  for (const b of sequence.querySelectorAll('button')) b.classList.toggle('now',Number(b.dataset.index)===step);
+}
+function tick() {
+  step = (step+1) % 16;
+  markStep();
+  for (const voice of TRACKS) if (pattern[voice][step]) sound(voice,step);
+}
+function schedule() {
+  clearInterval(timer);
+  timer = setInterval(tick,15000/Number(tempo.value));
+}
+function stop() {
+  clearInterval(timer);
+  timer=null;
+  step=-1;
+  markStep();
+  $('play').textContent = '▶ 循环播放';
+}
+$('play').onclick = () => {
+  if (timer !== null) {stop();return;}
+  try {engine.ensure();}
+  catch {notify('声音不可用，请使用支持 Web Audio 的浏览器。');return;}
+  $('play').textContent = '■ 停止';
+  schedule();tick();
+};
+tempo.oninput = () => {
+  $('tempo').textContent = tempo.value + ' BPM';
+  if (timer!==null) schedule();
+};
+for (const b of buttons) b.onclick = () => {
+  pattern = clone(options[b.dataset.name]);
+  selectPreset(b.dataset.name);
+  draw();
+};
+$('clear').onclick = () => {
+  stop();
+  for (const voice of TRACKS) pattern[voice].fill(0);
+  selectPreset(null);
+  draw();
+};
+window.addEventListener('pagehide',stop);
+compact.addEventListener('change',draw);
+tempo.oninput();
+selectPreset('default');
+draw();
+})();
+</script>
+</body>
+</html>
