@@ -7,16 +7,23 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>Markdown 编辑器 · InkFlow Studio</title>
+<title>Markdown 编辑器 · InkFlow Studio · iHaveAPlan</title>
 <style>
 :root{--accent:#007d5b;--on:#fff;--ink:#1b2824;--muted:#56665e;--line:#dce3dd;--paper:#f8f9f6;--wash:color-mix(in srgb,var(--accent) 9%,white);--mono:ui-monospace,Consolas,monospace;accent-color:var(--accent)}
 *{box-sizing:border-box}
 body{margin:0 auto;padding:0 30px 42px;max-width:1260px;color:var(--ink);background:var(--paper);font:15px/1.55 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
 nav,header,.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-nav{justify-content:space-between;min-height:60px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
-nav a{display:inline-flex;align-items:center;gap:8px;color:inherit;font-weight:600;text-decoration:none}
-nav a:hover{text-decoration:underline}
+nav{min-height:64px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;gap:10px 22px}
+nav a{display:inline-flex;align-items:center;gap:6px;min-height:38px;color:inherit;font-weight:550;text-decoration:none}
+nav a:hover{text-decoration:underline;text-underline-offset:4px}
+nav .brand a{font-weight:750;letter-spacing:-.04em;font-size:19px;gap:8px}
+nav .brand a:hover{text-decoration:none;color:#00664a}
+nav .app-links{display:flex;align-items:center;flex-wrap:wrap;gap:6px 20px;margin-left:auto}
+nav .suggest{padding:6px 12px;border-radius:8px;color:#00664a;background:#e4f4ec}
+nav .suggest:hover{text-decoration:none;background:#d6ecdf}
 nav small{font:13px var(--mono);letter-spacing:.02em;color:var(--muted)}
+@media(max-width:840px){nav small{display:none}}
+@media(max-width:590px){nav{justify-content:space-between;gap:3px 10px}nav .app-links{width:100%;justify-content:space-between;font-size:13px;gap:5px 10px}}
 header{align-items:center;padding:28px 0 22px;gap:16px}
 header div{flex:1;min-width:0}
 header svg{width:52px;height:52px;padding:12px;border-radius:14px;background:var(--accent);color:var(--on)}
@@ -36,7 +43,7 @@ button:active{transform:translateY(1px)}
 .danger,.warn{color:#a03f25}
 #notice{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);border-radius:12px;max-width:90vw;width:max-content;background:#192922;color:#fff;padding:12px 22px;box-shadow:0 5px 20px #14292021;z-index:2}
 #notice:empty{display:none}
-@media(max-width:650px){body{padding:0 14px 28px}nav{min-height:52px}nav small{font-size:11px}header{padding:20px 0;gap:12px}header svg{width:42px;height:42px;padding:9px;align-self:flex-start}header p{font-size:13px}.panel{padding:12px}input,select{font-size:16px}.row{gap:8px}}
+@media(max-width:650px){body{padding:0 14px 28px}nav{min-height:52px}header{padding:20px 0;gap:12px}header svg{width:42px;height:42px;padding:9px;align-self:flex-start}header p{font-size:13px}.panel{padding:12px}input,select{font-size:16px}.row{gap:8px}}
 .buttons{margin-bottom:16px}
 #stats{font-weight:600}
 #outline{display:flex;gap:8px;align-items:center;overflow-x:auto;margin:0 0 10px;padding-bottom:5px}
@@ -58,7 +65,15 @@ h2.label{font-size:14px;font-weight:600;background:#f2f5f1;border-bottom:1px sol
 </style>
 </head>
 <body>
-<nav><a href="../../"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M20 12H4m7-7-7 7 7 7"/></svg>软件广场</a><small>InkFlow Studio &nbsp;v1.0.0 · <a href="https://github.com/lc6261/openlive-apps/tree/main/apps/inkflow-md" target="_blank" rel="noopener">源码</a></small></nav>
+<nav aria-label="应用导航">
+  <span class="brand"><a href="../../" aria-label="iHaveAPlan 首页"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 40 40"><rect width="40" height="40" fill="#007959" rx="12"/><path d="M20 8 34 16 20 24 6 16Z" fill="#c7f6ad"/><path d="M7 23 20 30 33 23" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>iHaveAPlan</a></span>
+  <a href="../../#apps"><span aria-hidden="true">←</span> 软件广场</a>
+  <span class="app-links">
+    <small>InkFlow Studio &nbsp;v1.0.0</small>
+    <a href="https://github.com/lc6261/openlive-apps/tree/main/apps/inkflow-md" target="_blank" rel="noopener">GitHub 源码 <span aria-hidden="true">↗</span></a>
+    <a class="suggest" href="../../#idea/inkflow-md">为这款应用提想法</a>
+  </span>
+</nav>
 <header><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M14 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9M10 11l8-8 3 3-8 8-4 1z"/></svg>
 <div><h1 id="title">Markdown 编辑器</h1><p>左侧写作，右侧预览。当前草稿仅保存在此浏览器。</p></div></header>
 <main><div class="row buttons">
@@ -89,7 +104,7 @@ const params = new URLSearchParams(location.hash.slice(1) || location.search);
 const title = (params.get('name') || '').trim();
 if (title) {
   $('title').textContent = title;
-  document.title = title + ' · InkFlow Studio';
+  document.title = title + ' · InkFlow Studio · iHaveAPlan';
 }
 const keyPart = params.get('variant') || '';
 const variant = /^[A-Za-z0-9-]+$/.test(keyPart) ? keyPart : 'base';

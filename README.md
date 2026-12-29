@@ -1,8 +1,23 @@
-# OpenLive Apps
+# iHaveAPlan
 
-[软件广场](https://ihaveaplan.live/) · [Fork 本仓库](https://github.com/lc6261/openlive-apps/fork)
+**一个想法，众人实现。**
 
-打开网页即可使用。四个应用都能独立运行，无需安装依赖或配置 API 密钥。仓库只包含软件广场和四个浏览器应用。
+[首页](https://ihaveaplan.live/) · [提想法](https://ihaveaplan.live/#idea) · [软件广场](https://ihaveaplan.live/#apps) · [我的版本](https://ihaveaplan.live/#mine) · [版本演化](https://ihaveaplan.live/#tree) · [仓库动态](https://ihaveaplan.live/#activity)
+
+你可以带着一个需求来，也可以先试用现成的软件，再提出改进建议。iHaveAPlan 沿用 OpenLive 的内部名称和 [lc6261/openlive-apps](https://github.com/lc6261/openlive-apps) 仓库。原有应用链接和浏览器中的个人版本继续可用。
+
+## 提出想法，一起实现
+
+1. 在[提想法](https://ihaveaplan.live/#idea)里写下谁遇到了什么问题，以及怎样算解决了它。若要改进已有工具，可以从应用顶部点击「为这款应用提想法」。
+2. 没写完时可以在当前浏览器保存草稿。准备公开讨论时，前往 GitHub 核对内容并确认提交 Issue。仅保存草稿或打开 GitHub 页面不会发布想法。请勿填写密钥、私人联系方式或其他敏感信息。
+3. 在 [GitHub Issues](https://github.com/lc6261/openlive-apps/issues) 补充使用场景、讨论方案或认领任务。完成改动后提交 [Pull Request](https://github.com/lc6261/openlive-apps/pulls)，附上验证步骤。
+4. 在[版本演化](https://ihaveaplan.live/#tree)查看版本之间的关系，在[仓库动态](https://ihaveaplan.live/#activity)了解真实的 GitHub 仓库活动。
+
+[OpenLive 开发演示](https://ihaveaplan.live/#live)展示模拟的开发过程。演示中的角色、进度和消息不能用来判断某条 Issue 是否已有人认领、完成或合并。实际进展请查看对应的 GitHub Issue 和 Pull Request。
+
+## 使用软件广场
+
+四款应用都能独立运行，无需安装依赖或配置 API 密钥。点击表中的应用名查看源码，点击体验链接直接使用。
 
 | 应用 | 体验 | 可定制项 |
 | --- | --- | --- |
@@ -10,6 +25,11 @@
 | [InkFlow Studio](apps/inkflow-md/index.html) | [Markdown 编辑器](https://ihaveaplan.live/apps/inkflow-md/) | 编辑字号 |
 | [WaveLab Synth](apps/pixel-synth/index.html) | [节奏鼓机](https://ihaveaplan.live/apps/pixel-synth/) | 70–160 BPM 初始速度 |
 | [PathForge Arena](apps/pathforge/index.html) | [寻路实验室](https://ihaveaplan.live/apps/pathforge/) | 小型、标准或大型网格 |
+
+- **任务看板**　输入任务标题、标签和优先级，点击「添加任务」。拖动卡片或用箭头调整进度，点击「下载 JSON」备份全部任务。
+- **Markdown 编辑器**　在原文区输入标题、列表或引用，在预览区查看排版。可复制 HTML 或下载 Markdown 原文。
+- **节奏鼓机**　点击音轨上的格子设置节拍，点击「循环播放」试听，再调整速度和波形。切换预设会替换当前节奏。
+- **寻路实验室**　点击网格设置障碍或生成随机迷宫。在同一张图上分别运行 A* 和 BFS，比较访问格数和最短路径。
 
 ## 保存个人版本
 
@@ -19,7 +39,7 @@
 
 ## 创建自己的代码分支
 
-1. 登录 GitHub，点击上方 Fork，把软件广场和四款应用复制到自己的账号。单独修改某一款应用时，只需编辑对应的 `apps/<名称>/index.html`。
+1. 登录 GitHub，点击 [Fork 本仓库](https://github.com/lc6261/openlive-apps/fork)，把站点和四款应用复制到自己的账号。单独修改某一款应用时，只需编辑对应的 `apps/<名称>/index.html`。
 2. 在自己的副本中创建分支，例如 `feature/my-board`。克隆到本机后在仓库根目录执行下方命令。
 3. 浏览器访问 [本地软件广场](http://localhost:8000/)，检查应用功能、手机布局和旧版本数据。部署到自己的站点时请使用 HTTPS。
 4. 可以独立维护自己的版本，也可向原仓库提交 Pull Request，说明改动和验证方法。发布到官方站点需要项目维护者审核。

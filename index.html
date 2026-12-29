@@ -6,28 +6,84 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OpenLive · 软件广场</title>
-<meta name="description" content="直接使用轻量的看板、Markdown 编辑器、鼓机与寻路实验室。定制自己的版本，或在 GitHub 上 Fork 源码。">
+<title>iHaveAPlan · 一个想法，众人实现</title>
+<meta name="description" content="提出软件想法，参与公开项目，观看多智能体协作演示，定制自己的应用。">
 <link rel="icon" href="./studio/mark.svg">
-<link rel="stylesheet" href="./studio/style.css">
-<script defer src="./studio/app.js"></script>
+<link rel="stylesheet" href="./studio/style.css?v=2">
+<link rel="stylesheet" href="./studio/plan.css?v=2">
+<script defer src="./studio/app.js?v=2"></script>
+<script defer src="./studio/plan.js?v=2"></script>
+<script defer src="./studio/organism.js?v=2"></script>
+<script defer src="./studio/activity.js?v=2"></script>
 </head>
 <body>
 <header><div class="wrap bar">
-<a class="logo" href="./"><img src="./studio/mark.svg" width="35" height="35" alt="">OpenLive</a>
-<nav><a href="#apps" id="public">软件广场</a><a href="#mine" id="private">我的版本 <span id="count">0</span></a></nav>
+<a class="logo" href="./"><img src="./studio/mark.svg" width="35" height="35" alt="">iHaveAPlan</a>
+<nav aria-label="主导航"><a href="#discover">发现</a><a href="#live">协作演示</a><a href="#apps" id="public">软件广场</a><a href="#tree">版本树</a><a href="#mine" id="private">我的版本 <span id="count">0</span></a></nav>
 <a class="git" href="https://github.com/lc6261/openlive-apps" target="_blank" rel="noopener">
 <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.39c.6.11.82-.26.82-.58v-2.23c-3.34.72-4.04-1.42-4.04-1.42-.55-1.38-1.34-1.75-1.34-1.75-1.09-.75.09-.73.09-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.34-5.47-5.94 0-1.31.47-2.39 1.23-3.23-.12-.3-.53-1.52.12-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.3-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.23 3.23c0 4.61-2.81 5.63-5.49 5.93.43.38.81 1.11.81 2.25v3.33c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>
 GitHub <span aria-hidden="true">↗</span></a>
 </div></header>
 <main class="wrap">
-<section class="hero"><div>
-<div class="kicker"><i></i> OPENLIVE &nbsp;/&nbsp; APP LIBRARY</div>
-<h1>选个工具，<br>做成<span>你的版本。</span></h1>
-<p>打开就能用，也可以调整设置，保存个人版本。</p>
+<section class="hero" id="explore">
+<div id="pitch">
+<div class="kicker"><i></i> ONE IDEA. MANY MINDS.</div>
+<h1>一个想法，<br><span>众人实现。</span></h1>
+<p>提一个新点子，加入感兴趣的开源项目，<br class="wide">或把现成的工具改成自己的版本。</p>
+<form id="prompt">
+<label for="ideaText" class="sr">写下你的软件想法</label>
+<input id="ideaText" maxlength="80" placeholder="想做一款什么样的软件？" autocomplete="off">
+<button class="primary">发起想法 <span>↗</span></button>
+</form>
+<div class="picks"><a href="#apps">浏览应用 <span>↓</span></a><a href="#activity">参与开发 <span>→</span></a></div>
 </div>
-<img src="./studio/fork.svg" alt="" width="472" height="234">
+<div id="flow">
+<div class="flowHead"><div><span class="demoTag">协作模拟</span><select id="scene" aria-label="选择演示项目"></select></div>
+<button id="pause" type="button" aria-label="暂停演示" title="暂停演示">Ⅱ</button></div>
+<div id="network" aria-label="选择分工节点查看详情"></div>
+<div class="flowFoot"><span id="signal" role="status">正在连接 OpenLive 演示…</span><a href="#live" id="full">展开演示 ↗</a></div>
+</div>
+<div id="inspector" hidden>
+<div class="kicker">OPENLIVE &nbsp; / &nbsp; DEMO</div>
+<h1>协作演示</h1>
+<p>图中角色和消息由演示程序模拟。点击节点查看分工，中央节点展示模块检查结果。</p>
+<div id="seat"></div>
+<a id="tryApp" class="primary" href="./apps/pathforge/">打开对应应用 ↗</a>
+<a class="classic" href="https://ihaveaplan.live/openlive/" target="_blank" rel="noopener">打开原版 OpenLive 演示 ↗</a>
+</div>
 </section>
+<section id="details" hidden><div><h2>模拟消息流</h2><div id="messages"></div></div>
+<div><h2>演示模块 <small id="progress"></small></h2><div id="units"></div></div></section>
+<section id="activityPanel">
+<div class="join">
+  <div class="kicker">CONTRIBUTE &nbsp; / &nbsp; GITHUB</div>
+  <h1>参与开发</h1>
+  <p>从公开提案开始，先与作者约定分工。想独立试验，也可以直接派生整个仓库。</p>
+  <ol>
+    <li><a href="https://github.com/lc6261/openlive-apps/issues" target="_blank" rel="noopener">01　选择提案 ↗</a><p>找一个感兴趣的议题，在评论里说明准备实现的功能。</p></li>
+    <li><a href="https://github.com/lc6261/openlive-apps/fork" target="_blank" rel="noopener">02　创建 Fork ↗</a><p>把项目复制到自己的 GitHub 账号，在独立分支修改和测试。</p></li>
+    <li><a href="https://github.com/lc6261/openlive-apps/compare" target="_blank" rel="noopener">03　提交改动 ↗</a><p>选择跨仓库比较，创建拉取请求，附上改动说明和验证步骤。</p></li>
+  </ol>
+</div>
+<div class="sectionbar"><h2>项目动态</h2><div class="refresh"><span id="feedStatus" aria-live="polite">正在读取 GitHub</span><button id="refreshFeed" type="button" aria-label="刷新项目动态" title="刷新项目动态">↻</button></div></div>
+<div id="feed"><p>正在读取公开提交和提案…</p></div>
+<div class="participate"><a href="https://github.com/lc6261/openlive-apps/issues" target="_blank" rel="noopener">参与讨论 ↗</a><a href="https://github.com/lc6261/openlive-apps/pulls" target="_blank" rel="noopener">查看代码评审 ↗</a><a href="#idea">提出想法 →</a></div>
+</section>
+<section id="treePanel" hidden><div class="sectionbar"><h2>版本树</h2><a href="#apps" class="fork">定制新版本 →</a></div><p>查看公开仓库的分支来源，以及你在这台设备上保存的应用版本。</p>
+<div id="treeContent"></div></section>
+<section id="ideaPanel" hidden>
+<div><div class="kicker">PROPOSAL &nbsp; / &nbsp; 提案</div><h1>发起想法</h1><p>先说清楚谁会用、想解决什么问题，以及怎样才算做好。其他人可以在 GitHub 讨论方案、提交代码。</p>
+<a href="https://github.com/lc6261/openlive-apps/issues" target="_blank" rel="noopener">看看已有提案 ↗</a></div>
+<form id="ideaForm">
+<label for="scope">项目</label><select id="scope"><option value="new">全新软件</option></select>
+<label for="subject">一句话描述想法</label><input maxlength="80" required id="subject" placeholder="给任务看板增加日历视图">
+<label for="why">谁会用？希望解决什么问题？</label><textarea maxlength="400" rows="4" id="why" required placeholder="我想在周会上看到本周到期的任务。"></textarea>
+<label for="done">如何验证成果？</label><textarea maxlength="280" rows="3" id="done" placeholder="切换到周视图，可以按日期查看任务。"></textarea>
+<p>草稿仅保存在本机。点击继续会把内容带到 GitHub，登录并确认提交后才会公开。请勿填写密钥或隐私信息。</p>
+<div class="formActions"><button id="saveDraft" type="button">保存草稿</button><button class="primary">到 GitHub 确认 ↗</button></div>
+<div role="status" id="ideaStatus"></div>
+</form></section>
+<section id="drafts" hidden><h2>我的想法草稿</h2><div id="draftList"></div></section>
 <section class="library">
 <div class="sectionbar"><h2 id="heading">全部应用</h2>
 <a class="fork" href="https://github.com/lc6261/openlive-apps/fork" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="12" cy="19" r="3"/><path d="M6 8v2q0 2 3 2h6q3 0 3-2V8M12 12v4"/></svg>在 GitHub 上 Fork 全部应用 ↗</a></div>
@@ -36,7 +92,7 @@ GitHub <span aria-hidden="true">↗</span></a>
 <noscript>请启用 JavaScript 使用应用广场。</noscript>
 </section>
 </main>
-<footer class="wrap"><span>OpenLive &nbsp;·&nbsp; <a href="https://github.com/lc6261/openlive-apps/blob/main/LICENSE">MPL-2.0</a></span><a href="https://github.com/lc6261/openlive-apps#readme" target="_blank" rel="noopener">使用与开发说明 ↗</a></footer>
+<footer class="wrap"><span>iHaveAPlan &nbsp;·&nbsp; <a href="https://github.com/lc6261/openlive-apps/blob/main/LICENSE">MPL-2.0</a></span><a href="https://github.com/lc6261/openlive-apps#readme" target="_blank" rel="noopener">使用与开发说明 ↗</a></footer>
 <dialog id="editor">
 <form id="form"><div class="dialoghead"><h2 id="dlgTitle">创建我的版本</h2><button type="button" id="close" aria-label="关闭">×</button></div>
 <p id="source"></p>

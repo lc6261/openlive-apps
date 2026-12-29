@@ -52,17 +52,17 @@ function card(app,v){
   const label=v?cn+' · '+app.values.find(([key])=>key===v.option)[1]:desc;
   const edit=button(v?'修改设置':'＋ 定制','',()=>customize(app,v));edit.setAttribute('aria-label',(v?'修改设置 ':'定制 ')+(v?v.name:cn));
   actions.append(link('打开应用 ↗','primary',url),edit);
-  body.append(meta,title,el('p','',label),actions);article.append(cover,body);
+  body.append(meta,title,el('p','',label),actions);
+  if(!v)body.append(link('为此应用提想法 →','ideaLink','#idea/'+slug));
+  article.append(cover,body);
   return article;
 }
 function render(){
   const mine=location.hash==='#mine', list=read(), grid=byId('grid');
   document.body.classList.toggle('mine',mine);
-  for(const [id,on] of [['private',mine],['public',!mine]]){
-    if(on)byId(id).setAttribute('aria-current','page');else byId(id).removeAttribute('aria-current');
-  }
+
   byId('count').textContent=list.length;
-  byId('heading').textContent=mine?'我的版本':'全部应用';
+  byId('heading').textContent=mine?'我的版本':'软件广场';
   byId('note').hidden=!mine;
   grid.replaceChildren();
   if(mine){
@@ -71,6 +71,7 @@ function render(){
       const empty=el('div','empty');empty.append(el('p','','还没有个人版本。在软件广场选择应用，点击「定制」开始。'),link('去软件广场','primary','#apps'));grid.append(empty);
     }
   }else for(const app of apps)grid.append(card(app));
+  window.dispatchEvent(new Event('plan:versions'));
 }
 const modal=byId('editor'),form=byId('form');
 for(const [hex,name] of Object.entries(tones)){
@@ -118,6 +119,6 @@ function remove(v){
 }
 byId('close').onclick=()=>modal.close();
 window.addEventListener('hashchange',render);
-window.addEventListener('pageshow',render);
+window.addEventListener('pageshow',e=>{if(e.persisted)render()});
 window.addEventListener('storage',render);
 render();
