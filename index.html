@@ -9,51 +9,38 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <title>iHaveAPlan · 一个想法，众人实现</title>
 <meta name="description" content="提出软件想法，参与公开项目，观看多智能体协作演示，定制自己的应用。">
 <link rel="icon" href="./studio/mark.svg">
-<link rel="stylesheet" href="./studio/style.css?v=2">
-<link rel="stylesheet" href="./studio/plan.css?v=2">
-<script defer src="./studio/app.js?v=3"></script>
-<script defer src="./studio/plan.js?v=2"></script>
-<script defer src="./studio/organism.js?v=2"></script>
-<script defer src="./studio/activity.js?v=3"></script>
+<link rel="stylesheet" href="./studio/style.css?v=4">
+<link rel="stylesheet" href="./studio/plan.css?v=4">
+<script defer src="./studio/app.js?v=4"></script>
+<script defer src="./studio/plan.js?v=4"></script>
+<script defer src="./studio/activity.js?v=4"></script>
 </head>
-<body>
-<header><div class="wrap bar">
-<a class="logo" href="./"><img src="./studio/mark.svg" width="35" height="35" alt="">iHaveAPlan</a>
-<nav aria-label="主导航"><a href="#discover">发现</a><a href="#live">协作演示</a><a href="#apps" id="public">软件广场</a><a href="#tree">版本树</a><a href="#mine" id="private">我的版本 <span id="count">0</span></a></nav>
-<a class="git" href="https://github.com/lc6261/openlive-apps" target="_blank" rel="noopener">
-<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M12 .5a12 12 0 0 0-3.8 23.39c.6.11.82-.26.82-.58v-2.23c-3.34.72-4.04-1.42-4.04-1.42-.55-1.38-1.34-1.75-1.34-1.75-1.09-.75.09-.73.09-.73 1.2.08 1.84 1.24 1.84 1.24 1.07 1.84 2.81 1.31 3.5 1 .11-.78.42-1.31.76-1.61-2.67-.3-5.47-1.34-5.47-5.94 0-1.31.47-2.39 1.23-3.23-.12-.3-.53-1.52.12-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.3-1.55 3.3-1.23 3.3-1.23.65 1.66.24 2.88.12 3.18a4.62 4.62 0 0 1 1.23 3.23c0 4.61-2.81 5.63-5.49 5.93.43.38.81 1.11.81 2.25v3.33c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg>
-GitHub <span aria-hidden="true">↗</span></a>
-</div></header>
-<main class="wrap">
-<section class="hero" id="explore">
-<div id="pitch">
-<div class="kicker"><i></i> ONE IDEA. MANY MINDS.</div>
-<h1>一个想法，<br><span>众人实现。</span></h1>
-<p>提一个新点子，加入感兴趣的开源项目，<br class="wide">或把现成的工具改成自己的版本。</p>
-<form id="prompt">
-<label for="ideaText" class="sr">写下你的软件想法</label>
-<input id="ideaText" maxlength="80" placeholder="想做一款什么样的软件？" autocomplete="off">
-<button class="primary">发起想法 <span>↗</span></button>
-</form>
-<div class="picks"><a href="#apps">浏览应用 <span>↓</span></a><a href="#activity">参与开发 <span>→</span></a></div>
-</div>
-<div id="flow">
-<div class="flowHead"><div><span class="demoTag">协作模拟</span><select id="scene" aria-label="选择演示项目"></select></div>
-<button id="pause" type="button" aria-label="暂停演示" title="暂停演示">Ⅱ</button></div>
-<div id="network" aria-label="选择分工节点查看详情"></div>
-<div class="flowFoot"><span id="signal" role="status">正在连接 OpenLive 演示…</span><a href="#live" id="full">展开演示 ↗</a></div>
-</div>
-<div id="inspector" hidden>
-<div class="kicker">OPENLIVE &nbsp; / &nbsp; DEMO</div>
-<h1>协作演示</h1>
-<p>图中角色和消息由演示程序模拟。点击节点查看分工，中央节点展示模块检查结果。</p>
-<div id="seat"></div>
-<a id="tryApp" class="primary" href="./apps/pathforge/">打开对应应用 ↗</a>
-<a class="classic" href="https://ihaveaplan.live/openlive/" target="_blank" rel="noopener">打开原版 OpenLive 演示 ↗</a>
-</div>
-</section>
-<section id="details" hidden><div><h2>模拟消息流</h2><div id="messages"></div></div>
-<div><h2>演示模块 <small id="progress"></small></h2><div id="units"></div></div></section>
+<body class="page-hub page-live">
+<header class="site-header">
+  <a class="brand" href="#live">
+    <span class="brand-mark">iHaveAPlan</span>
+    <span class="chip chip-in_work" id="demo-badge" title="协作图、角色、消息和任务进度均为模拟" data-en="Simulation">协作模拟</span>
+  </a>
+  <nav class="site-nav" aria-label="主导航">
+    <a href="#live" data-en="Live">实时</a>
+    <a href="#apps" id="public" data-en="Showcase">软件广场</a>
+    <a href="#preview" data-en="Live Preview">在线预览</a>
+    <a href="#board" data-en="Board">任务看板</a>
+    <a href="#tree" data-en="Version tree">版本树</a>
+    <a href="#mine" id="private"><span data-en="My versions">我的版本</span> <span id="count">0</span></a>
+  </nav>
+  <div class="site-actions">
+    <a href="#activity" class="btn btn-sm" data-en="Join development">参与开发</a>
+    <a href="#idea" class="btn btn-primary btn-sm" data-en="+ Propose an idea">＋ 发起想法</a>
+  </div>
+</header>
+<div class="just-in" id="just-in" hidden></div>
+<main>
+  <section id="main" class="hub">
+    <p role="status">正在读取协作演示…</p>
+    <noscript>请启用 JavaScript，或<a href="https://github.com/lc6261/openlive-apps#使用软件广场">查看四款应用</a>。</noscript>
+  </section>
+  <div id="studio" class="wrap" hidden>
 <section id="activityPanel">
 <div class="join">
   <div class="kicker">CONTRIBUTE &nbsp; / &nbsp; GITHUB</div>
@@ -91,8 +78,17 @@ GitHub <span aria-hidden="true">↗</span></a>
 <div id="grid"></div>
 <noscript>请启用 JavaScript 使用应用广场。</noscript>
 </section>
+  </div>
 </main>
-<footer class="wrap"><span>iHaveAPlan &nbsp;·&nbsp; <a href="https://github.com/lc6261/openlive-apps/blob/main/LICENSE">MPL-2.0</a></span><a href="https://github.com/lc6261/openlive-apps#readme" target="_blank" rel="noopener">使用与开发说明 ↗</a></footer>
+<footer class="site-footer">
+  <div class="foot-inner">
+    <span><strong>iHaveAPlan</strong> <span data-en="One idea. Many minds.">一个想法，众人实现。</span></span>
+    <span><a href="https://github.com/lc6261/openlive-apps" target="_blank" rel="noopener">GitHub ↗</a> · <a href="https://github.com/lc6261/openlive-apps/blob/main/LICENSE">MPL-2.0</a> · <a href="https://github.com/lc6261/openlive-apps#readme" target="_blank" rel="noopener" data-en="Documentation ↗">使用与开发说明 ↗</a></span>
+  </div>
+</footer>
+<div class="modal-backdrop" id="modal-backdrop" hidden>
+  <div class="modal-card" id="modal-card" role="dialog" aria-modal="true" aria-label="模块详情"></div>
+</div>
 <dialog id="editor">
 <form id="form"><div class="dialoghead"><h2 id="dlgTitle">创建我的版本</h2><button type="button" id="close" aria-label="关闭">×</button></div>
 <p id="source"></p>

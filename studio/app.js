@@ -62,6 +62,7 @@ function render(){
   document.body.classList.toggle('mine',mine);
 
   byId('count').textContent=list.length;
+  document.body.classList.toggle('has-versions',list.length>0);
   byId('heading').textContent=mine?'我的版本':'软件广场';
   byId('note').hidden=!mine;
   grid.replaceChildren();

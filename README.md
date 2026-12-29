@@ -13,9 +13,15 @@
 3. 在 [GitHub Issues](https://github.com/lc6261/openlive-apps/issues) 补充使用场景、讨论方案或认领任务。完成改动后提交 [Pull Request](https://github.com/lc6261/openlive-apps/pulls)，附上验证步骤。
 4. 在[版本演化](https://ihaveaplan.live/#tree)查看版本之间的关系，在[仓库动态](https://ihaveaplan.live/#activity)了解真实的 GitHub 仓库活动。
 
-[OpenLive 开发演示](https://ihaveaplan.live/#live)展示模拟的开发过程。演示中的角色、进度和消息不能用来判断某条 Issue 是否已有人认领、完成或合并。实际进展请查看对应的 GitHub Issue 和 Pull Request。
+## 体验协作演示
 
-官网按需读取公开的提交、议题、拉取请求和 Fork，通常会缓存 10 分钟。GitHub 不可用时可能显示较早的数据，页面标有快照时间。独立部署的软件广场直接读取 GitHub 公共接口。协作演示的数据服务仅在官网运行。
+[首页](https://ihaveaplan.live/#live)使用 OpenLive 经典协作图。切换项目后，点击角色查看分工，点击消息里的模块编号查看演示代码。图内角色、进度、消息和校验都是模拟数据。实际开发进展请查看对应的 GitHub Issue 和 Pull Request。
+
+- [任务看板](https://ihaveaplan.live/#board)展示演示模块、校验状态和分工。选中一行可以查看对应源码。
+- [在线预览](https://ihaveaplan.live/#preview)在隔离环境中运行所选项目的演示版本，临时操作不会写入正式应用。点击「打开在线应用」可进入正式版。
+- 在协作图中点击「定制版本」，可基于所选应用保存个人设置。也可在[软件广场](https://ihaveaplan.live/#apps)浏览和定制四款应用。
+
+官网按需读取公开的提交、议题、拉取请求和 Fork，通常会缓存 10 分钟。GitHub 不可用时可能显示较早的数据，页面标有快照时间。协作图、看板和预览依赖官网同域的 `/openlive/` 只读演示服务及其界面组件。独立部署时默认显示软件广场，演示入口指向官网，项目动态直接读取 GitHub 公共接口。
 
 ## 使用软件广场
 

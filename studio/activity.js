@@ -99,7 +99,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. */
     refresh.disabled = true;
     status.textContent = '正在读取 GitHub 公开动态…';
     try {
-      const snapshot=load('./studio/history.json?v=2',commit);
+      const snapshot=load('./studio/history.json?v=4',commit);
       if(!feed.querySelector('.eventRow')){
         const {rows}=await snapshot;
         if(rows?.length)feed.replaceChildren(...rows.slice(0,5).map(row));
@@ -136,7 +136,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. */
   }
   refresh.addEventListener('click', update);
   function start(){
-    if(!started&&['discover','activity','tree'].includes(document.body.dataset.view))update();
+    if(!started&&['activity','tree'].includes(document.body.dataset.view))update();
   }
   window.addEventListener('plan:view',start);
   start();

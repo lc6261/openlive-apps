@@ -5,7 +5,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. */
   'use strict';
   const store='ihaveaplan:drafts:1';
   const get=byId;
-  let forkList=[], pending='', activeId=null, current='';
+  let forkList=[], activeId=null, current='';
   const appBySlug=slug=>apps.find(app=>app.slug===slug);
   function drafts(){
     try{
@@ -42,8 +42,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. */
   function initIdea(parts){
     const draft=parts[1]==='draft'?drafts().find(d=>encodeURIComponent(d.id)===parts[2]):null;
     activeId=draft?.id||null;
-    get('subject').value=draft?.title||pending;
-    pending='';
+    get('subject').value=draft?.title||'';
     get('why').value=draft?.why||'';
     get('done').value=draft?.done||'';
     get('scope').value=draft?.scope||appBySlug(parts[1])?.slug||'new';
@@ -51,9 +50,6 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. */
     if(!draft && get('subject').value)get('why').focus({preventScroll:true});
   }
   for(const app of apps)get('scope').add(new Option(app.cn,app.slug));
-  get('prompt').onsubmit=e=>{
-    e.preventDefault();pending=get('ideaText').value.trim();location.hash='idea';
-  };
   function proposal(){
     return {scope:get('scope').value,title:get('subject').value.trim(),why:get('why').value.trim(),done:get('done').value.trim()};
   }
@@ -99,33 +95,61 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. */
     for(const f of forkList)forks.append(link(f.title,'',f.url));
     host.append(forks);
   }
+  // Only the official site provides the public OpenLive demonstration.
+  const official=['ihaveaplan.live','www.ihaveaplan.live'].includes(location.hostname);
+  const demoViews=['live','preview','board'];
+  const titles={live:'实时协作视图',preview:'在线预览',board:'任务看板',mine:'我的版本',
+    apps:'软件广场',tree:'版本树',idea:'发起想法',activity:'项目动态'};
   function route(){
     const parts=location.hash.slice(1).split('/');
-    current=['apps','mine','live','idea','tree','activity'].includes(parts[0])?parts[0]:'discover';
+    current=Object.hasOwn(titles,parts[0])?parts[0]:official?'live':'apps';
+    if(!official&&demoViews.includes(current))current='apps';
+    const demo=demoViews.includes(current);
     document.body.dataset.view=current;
-    const discovery=current==='discover', live=current==='live';
-    get('explore').hidden=!discovery&&!live;
-    get('pitch').hidden=!discovery;
-    get('inspector').hidden=!live;
-    get('details').hidden=!live;
-    get('full').href=live?'#discover':'#live';
-    get('full').textContent=live?'回到发现 ←':'展开演示 ↗';
-    get('activityPanel').hidden=!discovery&&current!=='activity';
-    document.querySelector('.library').hidden=!discovery&&current!=='apps'&&current!=='mine';
+    get('main').hidden=!demo;
+    get('studio').hidden=demo;
+    get('just-in').hidden=true;
+    get('activityPanel').hidden=current!=='activity';
+    document.querySelector('.library').hidden=current!=='apps'&&current!=='mine';
     get('ideaPanel').hidden=current!=='idea';
     get('treePanel').hidden=current!=='tree';
     if(current==='idea')initIdea(parts);
     if(current==='tree')tree();
     draftList();
-    for(const a of document.querySelectorAll('nav a')){
+    for(const a of document.querySelectorAll('.site-nav a, .site-actions a')){
       if(a.hash==='#'+current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
     }
-    document.title='iHaveAPlan · '+({discover:'一个想法，众人实现',mine:'我的版本',live:'协作模拟',apps:'软件广场',tree:'版本树',idea:'发起想法',activity:'项目动态'})[current];
+    document.title='iHaveAPlan · '+titles[current];
     window.scrollTo(0,0);
     window.dispatchEvent(new CustomEvent('plan:view',{detail:current}));
   }
   window.addEventListener('plan:activity',e=>{forkList=e.detail.forks;if(current==='tree')tree()});
   window.addEventListener('plan:versions',()=>{if(current==='tree')tree();draftList()});
   window.addEventListener('hashchange',route);
+  function standalone(){
+    document.body.classList.add('standalone');
+    for(const a of document.querySelectorAll('.brand, .site-nav a')){
+      if(demoViews.includes(a.hash.slice(1)))a.href='https://ihaveaplan.live/'+a.hash;
+    }
+  }
+  async function connect(){
+    if(!official)return standalone();
+    const styles=['tokens','site','live-organism'].map(name=>new Promise((resolve,reject)=>{
+      const css=document.createElement('link');
+      css.rel='stylesheet';
+      css.href='/openlive/css/'+name+'.css';
+      css.onload=resolve;
+      css.onerror=reject;
+      document.head.insertBefore(css,document.querySelector('link[href*="studio/style.css"]'));
+    }));
+    try{
+      const [live]=await Promise.all([import('./organism.js?v=4'),...styles]);
+      live.start();
+    }catch{
+      get('main').replaceChildren(el('p','','协作视图暂时无法连接。'),
+        button('重新加载','btn',()=>location.reload()),link('前往软件广场','btn','#apps'));
+    }
+  }
   route();
+  connect();
 })();
