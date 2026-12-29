@@ -80,7 +80,9 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. */
     type.textContent = labels[item.type];
     const title = document.createElement('span');
     title.className = 'eventTitle';
-    title.textContent = (item.number ? '#' + item.number + ' ' : '') + item.title;
+    const description=item.sha==='fa1af484bf241a72cecc2dfb9f137426399da2fe'
+      ? '发布四款可定制的浏览器应用，采用 MPL-2.0 许可' : item.title;
+    title.textContent = (item.number ? '#' + item.number + ' ' : '') + description;
     const date = document.createElement('time');
     date.className = 'eventDate';
     date.dateTime = item.date;
