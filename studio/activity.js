@@ -1,143 +1,89 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this
 file, You can obtain one at https://mozilla.org/MPL/2.0/. */
-(() => {
-  'use strict';
-  const feed = document.getElementById('feed');
-  const status = document.getElementById('feedStatus');
-  const refresh = document.getElementById('refreshFeed');
-  if (!feed || !status || !refresh) return;
-
-  const project = 'lc6261/openlive-apps';
-  const repo = 'https://github.com/' + project;
-  const api = 'https://api.github.com/repos/' + project;
-  const hosted = ['ihaveaplan.live','www.ihaveaplan.live'].includes(location.hostname);
-  const labels = {commit:'提交', issue:'议题', pr:'拉取请求', fork:'派生'};
-  const dateFormat = new Intl.DateTimeFormat('zh-CN', {
-    year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hour12:false
-  });
-  const newest = (a, b) => Date.parse(b.date) - Date.parse(a.date);
-
-  function entry(type, title, date, url, extra) {
-    if (typeof title !== 'string' || !title.trim() ||
-        typeof date !== 'string' || !Number.isFinite(Date.parse(date))) return null;
-    const line = title.trim().split(/[\r\n]/, 1)[0].slice(0, 200);
-    return {type, title:line, date:new Date(date).toISOString(), url, ...extra};
+'use strict';
+const projectFeed=(()=>{
+  function parseCommits(app, items) {
+    return items.filter(c=>/^[a-f0-9]{40}$/i.test(c.sha)).map(c=>({
+      title:c.commit.message.split('\n')[0],date:c.commit.committer.date,type:'提交',url:app.repo+'/commit/'+c.sha
+    }));
   }
-  function commit(item) {
-    const sha = item?.sha;
-    if (typeof sha !== 'string' || !/^[a-f0-9]{40}$/i.test(sha)) return null;
-    return entry('commit', item.commit?.message ?? item.title,
-      item.commit?.committer?.date ?? item.commit?.author?.date ?? item.date,
-      repo + '/commit/' + sha, {sha});
+  function parseRequests(app, items, kind) {
+    return items.filter(r=>Number.isSafeInteger(r.number)&&(kind==='pull'||!r.pull_request)).map(r=>({
+      title:r.title,date:r.created_at,type:kind==='pull'?'PR':'议题',url:app.repo+'/'+kind+'/'+r.number,
+      number:r.number,id:/^\[task:([a-z0-9-]+)\]/.exec(r.title)?.[1]||/^agent\/([a-z0-9-]+)\//.exec(r.head?.ref||'')?.[1],
+      merged:Boolean(r.merged_at),open:r.state==='open'
+    }));
   }
-  function issue(item) {
-    const number = item?.number;
-    if (!Number.isSafeInteger(number) || number < 1) return null;
-    const pr = !!item.pull_request;
-    return entry(pr ? 'pr' : 'issue', item.title, item.created_at,
-      repo + (pr ? '/pull/' : '/issues/') + number,
-      {number, state:item.state === 'closed' ? 'closed' : 'open'});
+  function parseForks(items){
+    return items.filter(f=>/^[\w-]+$/.test(f.owner?.login)&&/^[\w.-]+$/.test(f.name)&&!/^\.+$/.test(f.name)).map(f=>({
+      title:f.owner.login+'/'+f.name,date:f.created_at,type:'Fork',url:'https://github.com/'+f.owner.login+'/'+f.name
+    }));
   }
-  function fork(item) {
-    const owner = item?.owner?.login, name = item?.name;
-    if (typeof owner !== 'string' || !/^[\w-]+$/.test(owner) ||
-        typeof name !== 'string' || !/^[\w.-]+$/.test(name) || /^\.{1,2}$/.test(name)) return null;
-    const title = owner + '/' + name;
-    return entry('fork', title, item.created_at, 'https://github.com/' + title, {owner, name});
-  }
-
-  async function load(url, convert) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5500);
-    try {
-      const response = await fetch(url, {
-        credentials:'omit', referrerPolicy:'no-referrer', cache:'no-cache', signal:controller.signal
-      });
-      if (response.status === 403 || response.status === 429) return {limited:true};
-      if (!response.ok) return {};
-      const data = await response.json();
-      if (!Array.isArray(data)) return {};
-      const rows = data.map(convert).filter(Boolean).sort(newest).slice(0, 12);
-      return data.length && !rows.length ? {} : {rows, asOf: Date.parse(response.headers.get('X-Feed-As-Of') || '')};
-    } catch {
-      return {};
-    } finally {
-      clearTimeout(timeout);
+  function draw(){
+    const app=activeApp, feed=app.feed;
+    const list=byId('feed');
+    byId('refreshFeed').disabled=!!app.loading;
+    byId('feedStatus').textContent=app.loading?'正在同步 GitHub…':feed?.status||'正在连接…';
+    list.replaceChildren();
+    if(!feed?.rows?.length) {
+      list.append(link(app.cn+' · 浏览仓库动态 ↗','eventRowSimple',app.repo+'/commits/main/'));
+      return;
+    }
+    for(const item of feed.rows){
+      const row=link('','eventRow',item.url);
+      row.append(el('span','eventDot'),el('span','eventType',item.type),el('span','eventTitle',item.title),
+        el('time','eventDate',new Date(item.date).toLocaleString('zh-CN',{hour12:false})));
+      list.append(row);
     }
   }
-
-  function row(item) {
-    const link = document.createElement('a');
-    link.className = 'eventRow';
-    link.href = item.url;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    const dot = document.createElement('span');
-    dot.className = 'eventDot';
-    dot.setAttribute('aria-hidden', 'true');
-    const type = document.createElement('span');
-    type.className = 'eventType';
-    type.textContent = labels[item.type];
-    const title = document.createElement('span');
-    title.className = 'eventTitle';
-    const description=item.sha==='fa1af484bf241a72cecc2dfb9f137426399da2fe'
-      ? '发布四款可定制的浏览器应用，采用 MPL-2.0 许可' : item.title;
-    title.textContent = (item.number ? '#' + item.number + ' ' : '') + description;
-    const date = document.createElement('time');
-    date.className = 'eventDate';
-    date.dateTime = item.date;
-    date.textContent = dateFormat.format(new Date(item.date));
-    link.append(dot, type, title, date);
-    return link;
-  }
-
-  let started=false;
-  async function update() {
-    if (refresh.disabled) return;
-    started=true;
-    refresh.disabled = true;
-    status.textContent = '正在读取 GitHub 公开动态…';
-    try {
-      const snapshot=load('./studio/history.json?v=4',commit);
-      if(!feed.querySelector('.eventRow')){
-        const {rows}=await snapshot;
-        if(rows?.length)feed.replaceChildren(...rows.slice(0,5).map(row));
-      }
-      const [c, i, f] = await Promise.all([
-        load(hosted ? '/studio/github/commits' : api + '/commits?per_page=12', commit),
-        load(hosted ? '/studio/github/issues' : api + '/issues?state=all&sort=created&direction=desc&per_page=12', issue),
-        load(hosted ? '/studio/github/forks' : api + '/forks?sort=newest&per_page=12', fork)
-      ]);
-      const parts = [c, i, f];
-      const source = [];
-      const connected = parts.some(p => p.rows);
-      const dates=parts.map(p=>p.asOf).filter(Number.isFinite);
-      if (connected) source.push(hosted
-        ? 'GitHub 快照' + (dates.length?' · ' + dateFormat.format(Math.min(...dates)):' · 按需更新')
-        : 'GitHub 更新于 ' + dateFormat.format(new Date()));
-      if (parts.some(p => !p.rows)) {
-        if (parts.some(p => p.limited)) source.push('GitHub 访问受限');
-        else source.push(connected ? '部分接口不可用' : 'GitHub 暂不可用');
-      }
-      const commits = c.rows ?? (await snapshot).rows ?? [];
-      if (!c.rows && commits.length) {
-        source.push('提交快照截至 ' + dateFormat.format(new Date(commits[0].date)));
-      }
-      const issues = i.rows ?? [], forks = f.rows ?? [];
-      const recent = [...commits, ...issues, ...forks].sort(newest).slice(0, 5);
-      if (!recent.length) source.push('暂无可显示的动态');
-      feed.replaceChildren(...recent.map(row));
-      status.textContent = source.join(' · ');
-      window.dispatchEvent(new CustomEvent('plan:activity', {detail:{forks, issues, commits}}));
-    } finally {
-      refresh.disabled = false;
+  async function sync(app,force=false){
+    if(app.loading||(!force&&app.feed&&Date.now()-app.feed.updated<120000))return;
+    app.loading=true;
+    if(app===activeApp)draw();
+    const dates=[];
+    const queries={commits:'per_page=12',issues:'state=all&per_page=12',forks:'sort=newest&per_page=100',pulls:'state=all&per_page=100'};
+    const get=async key=>{
+      const path=official?'/studio/github/'+app.slug+'/'+key:
+        'https://api.github.com/repos/lc6261/'+app.slug+'/'+key+'?'+queries[key];
+      try{
+        const res=await fetch(path,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:AbortSignal.timeout(12000)});
+        if(!res.ok)return;
+        const items=await res.json();
+        if(!Array.isArray(items))return;
+        const when=Date.parse(res.headers.get('X-Feed-As-Of'));
+        if(Number.isFinite(when))dates.push(when);
+        return key==='commits'?parseCommits(app,items):key==='forks'?parseForks(items):parseRequests(app,items,key==='pulls'?'pull':'issues');
+      }catch{return}
+    };
+    const [commits,issues,forks,pulls]=await Promise.all(Object.keys(queries).map(get));
+    const fresh=[commits,issues,forks,pulls].filter(Boolean).length;
+    const status=(fresh===4?'GitHub 快照':fresh?'部分动态暂不可用':'GitHub 暂不可用')+
+      (dates.length?' · '+new Date(Math.min(...dates)).toLocaleString('zh-CN',{hour12:false}):'');
+    const feed={updated:Date.now(),status,commits,issues,forks,pulls};
+    if(!fresh&&app.feed?.rows?.length){
+      app.feed.status='连接中断 · 保留上次快照';
+    }else{
+      feed.rows=[commits,issues,forks,pulls].filter(Boolean).flat().sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,12);
+      app.feed=feed;
     }
+    app.loading=false;
+    if(app===activeApp)draw();
+    window.dispatchEvent(new CustomEvent('plan:activity',{detail:app}));
   }
-  refresh.addEventListener('click', update);
-  function start(){
-    if(!started&&['activity','tree'].includes(document.body.dataset.view))update();
+  function refresh(){
+    if(document.hidden)return;
+    const view=document.body.dataset.view;
+    if(view==='tree') apps.forEach(a=>sync(a));
+    if(['live','activity','board'].includes(view)){draw();sync(activeApp)}
   }
-  window.addEventListener('plan:view',start);
-  start();
+  function requestFor(app,task){
+    return app.feed?.pulls?.find(pr=>pr.id===task.id&&(pr.open||pr.merged));
+  }
+  byId('refreshFeed').onclick=()=>sync(activeApp,true);
+  for(const event of ['plan:view','plan:project'])window.addEventListener(event,refresh);
+  document.addEventListener('visibilitychange',refresh);
+  setInterval(refresh,150000);
+  refresh();
+  return {requestFor};
 })();

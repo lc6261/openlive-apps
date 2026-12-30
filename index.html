@@ -7,20 +7,24 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>iHaveAPlan · 一个想法，众人实现</title>
-<meta name="description" content="提出软件想法，参与公开项目，观看多智能体协作演示，定制自己的应用。">
+<meta name="description" content="提出软件想法，参与公开项目，让编程助手自动加入开源开发，定制自己的应用。">
 <link rel="icon" href="./studio/mark.svg">
-<link rel="stylesheet" href="./studio/style.css?v=5">
-<link rel="stylesheet" href="./studio/plan.css?v=5">
-<script defer src="./studio/app.js?v=4"></script>
-<script defer src="./studio/join.js?v=5"></script>
-<script defer src="./studio/plan.js?v=5"></script>
-<script defer src="./studio/activity.js?v=4"></script>
+<link rel="stylesheet" href="./studio/style.css?v=10">
+<link rel="stylesheet" href="./studio/plan.css?v=10">
+<link rel="stylesheet" href="./studio/live.css?v=10">
+<script defer src="./studio/projects.js?v=10"></script>
+<script defer src="./studio/app.js?v=10"></script>
+<script defer src="./studio/instructions.js?v=10"></script>
+<script defer src="./studio/join.js?v=10"></script>
+<script defer src="./studio/plan.js?v=10"></script>
+<script defer src="./studio/activity.js?v=10"></script>
+<script defer src="./studio/organism.js?v=10"></script>
 </head>
 <body class="page-hub page-live">
 <header class="site-header">
   <a class="brand" href="#live">
     <span class="brand-mark">iHaveAPlan</span>
-    <span class="chip chip-in_work" id="demo-badge" title="协作图、角色、消息和任务进度均为模拟" data-en="Simulation">协作模拟</span>
+    <span class="chip chip-in_work" id="demo-badge" data-en="Open source">开源协作</span>
   </a>
   <nav class="site-nav" aria-label="主导航">
     <a href="#live" data-en="Live">实时</a>
@@ -38,8 +42,8 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <div class="just-in" id="just-in" hidden></div>
 <main>
   <section id="main" class="hub">
-    <p role="status">正在读取协作演示…</p>
-    <noscript>请启用 JavaScript，或<a href="https://github.com/lc6261/openlive-apps#使用软件广场">查看四款应用</a>。</noscript>
+    <p role="status">正在读取项目任务…</p>
+    <noscript>请启用 JavaScript，或<a href="https://github.com/lc6261/openlive-apps#readme">查看两个项目</a>。</noscript>
   </section>
   <div id="studio" class="wrap" hidden>
 <section id="activityPanel">
@@ -47,41 +51,40 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
   <div class="kicker">CONTRIBUTE &nbsp; / &nbsp; GITHUB</div>
   <h1>参与开发</h1>
   <section class="handoff" aria-labelledby="joinHeading">
-    <div class="joinTitle"><h2 id="joinHeading">让 AI 一起开发</h2>
-      <a id="joinGuide" href="./studio/join.txt" target="_blank" rel="noopener">通用说明 TXT ↗</a>
+    <div class="joinTitle"><h2 id="joinHeading">让 Agent 自动开始开发</h2>
+      <a id="joinGuide" href="./studio/join.txt" target="_blank" rel="noopener">通用接入 TXT ↗</a>
     </div>
-    <p>选择项目，写下想改的地方。把说明粘贴给编程助手，它就能看到源码位置、任务和验收步骤。</p>
+    <p>把 TXT 链接交给能运行命令的编程助手。它会自动选任务、建分支、实现并测试。已有 GitHub 授权时可自动发 PR，否则生成本地补丁。</p>
     <div class="joinFields">
       <label>项目<select id="joinProject"></select></label>
-      <label>开发任务 <small>留空使用下方建议</small><textarea id="joinTask" rows="3" maxlength="1600"></textarea></label>
+      <label>指定需求 <small>可选</small><textarea id="joinTask" rows="2" maxlength="1600" placeholder="留空自动选取未被 PR 占用的任务，也可以填写自己的想法。"></textarea></label>
     </div>
     <div class="formActions">
-      <button class="primary" type="button" id="copyJoin">复制给 AI</button>
-      <a id="downloadJoin" download="iHaveAPlan.txt" href="./studio/join.txt">下载本次任务 TXT ↓</a>
+      <button class="primary" type="button" id="copyJoin">复制自动接入指令</button>
+      <a id="downloadJoin" download="iHaveAPlan.txt" href="./studio/join.txt">下载 TXT ↓</a><a id="projectGuide" target="_blank" rel="noopener">项目接入 TXT ↗</a>
     </div>
-    <p class="joinHint">只复制到剪贴板或下载到本机。请勿粘贴密钥或私人信息。公开提交仍需你授权。</p>
+    <p class="joinHint">需求仅在本机组装，不要填写密钥或个人信息。Agent 在独立分支工作，不会自动合并或部署。</p>
   </section>
-  <p>也可以直接在 GitHub 上参与，先与作者约定分工。</p>
   <ol>
-    <li><a href="https://github.com/lc6261/openlive-apps/issues" target="_blank" rel="noopener">01　选择提案 ↗</a><p>找一个感兴趣的议题，在评论里说明准备实现的功能。</p></li>
-    <li><a href="https://github.com/lc6261/openlive-apps/fork" target="_blank" rel="noopener">02　创建 Fork ↗</a><p>把项目复制到自己的 GitHub 账号，在独立分支修改和测试。</p></li>
-    <li><a href="https://github.com/lc6261/openlive-apps/compare" target="_blank" rel="noopener">03　提交改动 ↗</a><p>选择跨仓库比较，创建拉取请求，附上改动说明和验证步骤。</p></li>
+    <li><a id="repoRelease" target="_blank" rel="noopener">01　v1.0.0 起点 ↗</a><p>打开当前项目的独立仓库和首个正式版本。</p></li>
+    <li><a id="repoFork" target="_blank" rel="noopener">02　Fork 当前项目 ↗</a><p>保留自己的开发方向，也可从 v1.0.0 创建独立分支。</p></li>
+    <li><a id="repoPulls" target="_blank" rel="noopener">03　查看 Pull Requests ↗</a><p>在 GitHub 讨论和评审改动，决定哪些适合进入主线。</p></li>
   </ol>
 </div>
 <div class="sectionbar"><h2>项目动态</h2><div class="refresh"><span id="feedStatus" aria-live="polite">正在读取 GitHub</span><button id="refreshFeed" type="button" aria-label="刷新项目动态" title="刷新项目动态">↻</button></div></div>
 <div id="feed"><p>正在读取公开提交和提案…</p></div>
-<div class="participate"><a href="https://github.com/lc6261/openlive-apps/issues" target="_blank" rel="noopener">参与讨论 ↗</a><a href="https://github.com/lc6261/openlive-apps/pulls" target="_blank" rel="noopener">查看代码评审 ↗</a><a href="#idea">提出想法 →</a></div>
+<div class="participate"><a id="repoIssues" target="_blank" rel="noopener">参与讨论 ↗</a><a id="repoTasks" target="_blank" rel="noopener">任务清单 ↗</a><a id="repoIdea">提出想法 →</a></div>
 </section>
-<section id="treePanel" hidden><div class="sectionbar"><h2>版本树</h2><a href="#apps" class="fork">定制新版本 →</a></div><p>查看公开仓库的分支来源，以及你在这台设备上保存的应用版本。</p>
+<section id="treePanel" hidden><div class="sectionbar"><h2>版本树</h2><a href="#apps" class="fork">定制新版本 →</a></div><p>每个项目从自己的 v1.0.0 起步。GitHub Fork 保存代码分支，定制版本保存本机设置。</p>
 <div id="treeContent"></div></section>
 <section id="ideaPanel" hidden>
 <div><div class="kicker">PROPOSAL &nbsp; / &nbsp; 提案</div><h1>发起想法</h1><p>先说清楚谁会用、想解决什么问题，以及怎样才算做好。其他人可以在 GitHub 讨论方案、提交代码。</p>
-<a href="https://github.com/lc6261/openlive-apps/issues" target="_blank" rel="noopener">看看已有提案 ↗</a></div>
+<a id="existingIdeas" href="https://github.com/lc6261/openlive-apps/issues" target="_blank" rel="noopener">看看已有提案 ↗</a></div>
 <form id="ideaForm">
 <label for="scope">项目</label><select id="scope"><option value="new">全新软件</option></select>
-<label for="subject">一句话描述想法</label><input maxlength="80" required id="subject" placeholder="给任务看板增加日历视图">
-<label for="why">谁会用？希望解决什么问题？</label><textarea maxlength="400" rows="4" id="why" required placeholder="我想在周会上看到本周到期的任务。"></textarea>
-<label for="done">如何验证成果？</label><textarea maxlength="280" rows="3" id="done" placeholder="切换到周视图，可以按日期查看任务。"></textarea>
+<label for="subject">一句话描述想法</label><input maxlength="80" required id="subject" placeholder="给商机增加下次跟进日期">
+<label for="why">谁会用？希望解决什么问题？</label><textarea maxlength="400" rows="4" id="why" required placeholder="我想每天先看到需要跟进的客户。"></textarea>
+<label for="done">如何验证成果？</label><textarea maxlength="280" rows="3" id="done" placeholder="能够筛选今天到期和已逾期的记录。"></textarea>
 <p>草稿仅保存在本机。点击继续会把内容带到 GitHub，登录并确认提交后才会公开。请勿填写密钥或隐私信息。</p>
 <div class="formActions"><button id="saveDraft" type="button">保存草稿</button><button type="button" id="copyIdea" title="复制当前表单内容和开发说明，不自动提交">复制需求给 AI</button><button class="primary">到 GitHub 确认 ↗</button></div>
 <div role="status" id="ideaStatus"></div>
@@ -89,7 +92,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <section id="drafts" hidden><h2>我的想法草稿</h2><div id="draftList"></div></section>
 <section class="library">
 <div class="sectionbar"><h2 id="heading">全部应用</h2>
-<a class="fork" href="https://github.com/lc6261/openlive-apps/fork" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="12" cy="19" r="3"/><path d="M6 8v2q0 2 3 2h6q3 0 3-2V8M12 12v4"/></svg>在 GitHub 上 Fork 全部应用 ↗</a></div>
+<a class="fork" href="#activity">让 Agent 自动开发 →</a></div>
 <p id="note" hidden>个人版本保存在当前浏览器。清除网站数据会删除版本和本地内容。</p>
 <div id="grid"></div>
 <noscript>请启用 JavaScript 使用应用广场。</noscript>
@@ -102,9 +105,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
     <span><a href="https://github.com/lc6261/openlive-apps" target="_blank" rel="noopener">GitHub ↗</a> · <a href="https://github.com/lc6261/openlive-apps/blob/main/LICENSE">MPL-2.0</a> · <a href="https://github.com/lc6261/openlive-apps#readme" target="_blank" rel="noopener" data-en="Documentation ↗">使用与开发说明 ↗</a></span>
   </div>
 </footer>
-<div class="modal-backdrop" id="modal-backdrop" hidden>
-  <div class="modal-card" id="modal-card" role="dialog" aria-modal="true" aria-label="模块详情"></div>
-</div>
+<dialog id="taskDialog" aria-labelledby="taskTitle"></dialog>
 <div id="joinNotice" role="status" aria-live="polite" hidden></div>
 <dialog id="copyDialog" aria-labelledby="copyHeading">
   <h2 id="copyHeading">手动复制开发说明</h2>

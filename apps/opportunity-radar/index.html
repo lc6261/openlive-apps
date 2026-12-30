@@ -1,0 +1,586 @@
+<!doctype html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>接单雷达 · iHaveAPlan</title>
+<style>
+:root{--accent:#067057;--on:white;--ink:#192d29;--muted:#61726d;--border:#dbe2de;--wash:color-mix(in srgb,var(--accent) 9%,white);--dark:color-mix(in srgb,var(--accent) 76%,#051912);--mono:ui-monospace,Consolas,monospace;accent-color:var(--accent)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#f4f6f4;color:var(--ink);font:14px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+h1,h2,h3,p{margin:0}
+a{color:inherit;text-decoration:none}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+button,input,select,textarea{min-width:0;font:inherit;color:inherit;border:1px solid #d3ded8;border-radius:8px;min-height:39px;background:white;padding:7px 11px}
+input,select,textarea{width:100%;display:block}
+button,select{cursor:pointer}
+button{font-weight:550}
+button:hover,select:hover{border-color:var(--accent);background:var(--wash)}
+:focus-visible{outline:3px solid #53a2c9;outline-offset:3px}
+.primary,.primary:hover{border-color:var(--accent);background:var(--accent);color:var(--on)}
+.primary:hover{filter:brightness(.94)}
+.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.push{margin-left:auto}
+.muted,small{font-size:13px;color:var(--muted)}
+.shell{width:min(calc(100% - 64px),1250px);margin:auto}
+header{background:white;border-bottom:1px solid var(--border)}
+header>.shell{display:flex;min-height:76px;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 0}
+h1{font-size:23px;line-height:1.35;letter-spacing:-.03em;max-width:410px;overflow-wrap:anywhere}
+.logo{width:40px;height:40px;flex-shrink:0}
+#titleGroup{display:flex;align-items:center;gap:12px;min-width:0}
+#titleGroup small{font:11px var(--mono);letter-spacing:.12em}
+nav{border-left:1px solid var(--border);padding-left:18px;color:#48625a;font-size:13px}
+main{display:grid;grid-template-columns:276px minmax(0,1fr);gap:32px;padding:30px 0 46px}
+.panel{background:white;border:1px solid var(--border);border-radius:15px}
+aside .panel{overflow:hidden;padding:0 20px 19px}
+.radar{min-height:154px;background:#123a33;position:relative;overflow:hidden;color:white;margin:0 -20px 18px;padding:20px}
+.radar svg{position:absolute;right:-49px;top:-12px;height:190px;width:190px}
+.radar strong{display:block;font:500 42px/1.4 var(--mono);letter-spacing:-.07em}
+.radar p{font-size:13px;color:#d1f0e4;margin-bottom:4px}
+.radar small{position:relative;color:#b2dfc8;font-size:12px;display:inline-block}
+h2{font-size:16px}
+label{display:block;font-size:13px;font-weight:600}
+label input,label textarea,label select{margin-top:5px;font-weight:400}
+aside label{margin-top:15px}
+aside .row{gap:6px}
+aside small{font-size:12px;display:block;margin-top:6px}
+.text{padding:2px 0;min-height:0;background:transparent;border:0;color:var(--dark);font-size:13px}
+.text:hover{text-decoration:underline;background:none}
+.quick{margin-top:7px}
+.quick button{padding:3px 7px;min-height:28px;font-size:12px;font-weight:400;color:#405453;border-color:#e0e7e3;background:#f9faf9}
+.quick [aria-pressed=true]{color:var(--dark);background:var(--wash);border-color:var(--accent)}
+label.check{display:flex;gap:7px;align-items:center;font-weight:400}
+.check input{width:16px;min-height:16px;height:16px;margin:0}
+.storage{padding:16px 4px;color:var(--muted);font-size:12px}
+.storage b{font-weight:500;color:var(--dark)}
+.tabs{display:flex;gap:23px;border-bottom:1px solid #d4dfda;align-items:stretch}
+.tabs button{display:flex;gap:7px;align-items:center;justify-content:center;border-radius:0;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:none;font-weight:500;font-size:15px;color:#596963;padding:3px 0 14px}
+.tabs span{font:12px/1 var(--mono);background:#e7ece9;border-radius:6px;padding:4px 6px}
+.tabs [aria-pressed=true]{border-color:var(--accent);font-weight:700;color:var(--dark)}
+.tabs [aria-pressed=true] span{background:var(--accent);color:var(--on)}
+.toolbar{margin:18px 0 12px;gap:10px}
+.toolbar label{position:relative;flex:1}
+.toolbar svg{position:absolute;top:12px;left:12px;color:#638078}
+.toolbar input{margin:0;padding-left:38px}
+#sort{width:auto}
+#filtersToggle{display:none}
+#summary{margin-bottom:14px;color:var(--muted);font-size:13px}
+#summary b{font:600 14px var(--mono);color:var(--ink)}
+#results{display:grid;gap:13px}
+article{padding:17px 22px 14px;overflow-wrap:anywhere}
+article:hover{border-color:#b6c9c0}
+article h3{font-size:18px;font-weight:650;flex:1;min-width:0;line-height:1.45}
+article p{margin:8px 0 12px;color:#4b615a}
+.cash{font:600 18px var(--mono);letter-spacing:-.04em;color:var(--dark)}
+.star{display:flex;align-items:center;justify-content:center;border:1px solid #dce5e0;padding:0;width:34px;min-height:34px;color:#6a8078}
+.star[aria-pressed=true]{color:#99600b;background:#ffefc8;border-color:#f9dea3}
+.star[aria-pressed=true] svg{fill:#ffbd3f}
+.tags{display:flex;flex-wrap:wrap;gap:7px}
+.tag{font-size:12px;font-weight:500;background:#f0f3f1;border-radius:5px;color:#4e6159;padding:2px 8px}
+.hit,.remote{background:var(--wash);color:var(--dark)}
+.local{background:#fff3df;color:#955812}
+.metadata{color:var(--muted);font-size:12px;gap:12px;margin-top:12px}
+.actions{margin-top:13px;padding-top:12px;border-top:1px solid #e8ede9;gap:9px}
+.actions select{margin-left:auto;width:auto;min-height:32px;padding:5px 8px;font-size:13px}
+.actions .text{padding:4px}
+details{min-width:0;flex:1}
+summary{cursor:pointer;font-size:13px;color:var(--muted)}
+summary b{font-size:14px;color:var(--dark)}
+details p{font-size:13px;margin:7px 0 0;line-height:1.75}
+.empty{text-align:center;padding:40px 20px}
+.empty p{margin:12px 0}
+dialog{width:min(540px,94vw);max-height:90dvh;border:1px solid var(--border);border-radius:16px;padding:24px;color:var(--ink)}
+dialog::backdrop{background:#12251eb0}
+dialog form{display:grid;gap:14px}
+dialog label{flex:1;min-width:100px}
+dialog .danger{color:#a03221}
+textarea{resize:vertical}
+#notice{background:#16372f;color:white;border-radius:10px;position:fixed;bottom:20px;left:50%;transform:translateX(-50%);max-width:94%;width:max-content;padding:10px 18px;z-index:4}
+#notice:empty{display:none}
+#problem{color:#a03221;min-height:0}
+#problem:empty{display:none}
+@media(max-width:1020px){
+ .shell{width:calc(100% - 36px)}
+ main{grid-template-columns:245px minmax(0,1fr);gap:18px}
+ .tabs{gap:14px}.tabs button{font-size:14px}
+ .radar svg{right:-64px}
+ .cash{font-size:16px}article{padding:14px}
+ .logo{width:36px;height:36px}
+}
+@media(max-width:810px){
+ main{display:block;padding:15px 0}
+ .shell{width:calc(100% - 28px)}
+ aside .panel{padding:0 14px}
+ .radar{min-height:0;margin:0 -14px;display:flex;align-items:center;gap:10px;padding:15px}
+ .radar p{margin:0}.radar strong{font-size:27px}.radar svg{height:122px;width:122px;right:-27px;top:-30px}
+ .storage{padding:8px 0 14px}
+ #filters{display:none;padding:14px 0}
+ #filters.open{display:block}
+ #filtersToggle{display:inline-block}
+ .toolbar{margin:12px 0;gap:6px}
+ #sort{padding:8px}
+ .tabs{gap:6px;justify-content:space-between}
+ .tabs button{font-size:13px;gap:3px;min-width:0;padding:4px 0 9px}
+ .tabs span{padding:3px 4px;font-size:11px}
+ .toolbar input{padding-right:4px}
+ .toolbar label{min-width:90px}
+ .toolbar svg{top:14px}
+ header>.shell{gap:8px 10px}
+ header .row{gap:6px}
+ h1{font-size:20px}
+ nav{margin-left:auto}
+ input,textarea{font-size:16px}
+ #titleGroup{max-width:100%}
+}
+@media(max-width:570px){
+ header .row{width:100%}header button{flex:1;padding:6px;font-size:13px}
+ .headline h3{flex:1 1 72%;order:1;font-size:17px}
+ .headline .star{order:2}.cash{order:3;width:100%}
+ .headline{gap:6px}.metadata{gap:5px 10px}.actions{gap:5px}
+ summary{font-size:12px}
+ .radar small{font-size:11px}
+ .tabs button{font-size:12px}
+ #summary{font-size:12px}
+ #sort,#filtersToggle{font-size:13px;padding:6px 7px}
+ .toolbar input{font-size:14px;padding-left:28px}
+ .toolbar svg{left:7px;top:11px}
+ dialog{padding:17px}
+}
+@media(max-width:360px){.tabs span{display:none}.radar svg{right:-53px}.radar{gap:7px}.logo{width:32px}nav{padding-left:7px}}
+</style>
+</head>
+<body>
+<header>
+<div class="shell">
+  <div id="titleGroup">
+    <svg class="logo" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <rect width="40" height="40" rx="11" fill="#123a33"/>
+      <g stroke="#95ecc7" stroke-width="1.4"><circle cx="20" cy="20" r="12"/><circle cx="20" cy="20" r="7" opacity=".55"/><path d="M20 20 30 10M20 5v4M5 20h4M20 31v4M31 20h4"/></g>
+      <circle cx="15" cy="24" r="2" fill="#e1ff9f"/><circle cx="20" cy="20" r="1.7" fill="#fff"/>
+    </svg>
+    <div><h1 id="title">接单雷达</h1><small>OPPORTUNITY RADAR</small></div>
+  </div>
+  <nav><a href="https://ihaveaplan.live/#apps">← 软件广场</a></nav>
+  <div class="row push">
+    <button id="import">导入 JSON</button><input type="file" id="file" accept=".json,application/json" hidden>
+    <button id="export">导出 JSON</button>
+    <button id="add" class="primary">＋ 新增商机</button>
+  </div>
+</div>
+</header>
+<main class="shell">
+  <aside>
+    <div class="panel">
+      <div class="radar">
+        <svg viewBox="0 0 200 200" fill="none" aria-hidden="true">
+          <defs><linearGradient id="beam"><stop stop-color="#cfffa2" stop-opacity=".09"/><stop offset="1" stop-color="#a7ffaf" stop-opacity=".48"/></linearGradient></defs>
+          <g stroke="#69ccb4" opacity=".34"><circle cx="100" cy="100" r="87"/><circle cx="100" cy="100" r="64"/><circle cx="100" cy="100" r="41"/><circle cx="100" cy="100" r="18"/><path d="M0 100h200M100 0v200M29 29l142 142M171 29 29 171"/></g>
+          <path d="M100 100 91 13A87 87 0 0 1 174 54Z" fill="url(#beam)"/><path d="M100 100 174 54" stroke="#d5ffb2" stroke-width="1.4"/>
+          <g fill="#d5ffb2"><circle cx="100" cy="100" r="3"/><circle cx="114" cy="44" r="4"/><circle cx="132" cy="73" r="2"/><circle cx="73" cy="109" r="3"/><circle cx="60" cy="60" r="2"/><circle cx="74" cy="152" r="2.5"/></g>
+        </svg>
+        <p>当前商机</p><strong id="total"></strong><small id="samples"></small>
+      </div>
+      <div id="filters">
+        <div class="row"><h2>匹配偏好</h2><button class="text push" id="reset">恢复默认</button></div>
+        <label>我的技能<input id="skills" maxlength="105" placeholder="逗号或空格分隔"></label>
+        <small>按匹配度排序时，命中更多技能的项目更靠前。</small>
+        <label>最低预算（元）<input id="budget" type="number" min="0" max="999999999" step="1" placeholder="不限"></label>
+        <div class="row quick">
+          <button data-min="0">不限</button><button data-min="5000">5,000</button><button data-min="10000">10,000</button><button data-min="20000">2 万</button>
+        </div>
+        <small>按预算下限筛选，设定后排除面议。</small>
+        <label>工作方式<select id="mode">
+          <option value="all">全部方式</option><option value="remote">远程优先</option><option value="local">本地优先</option><option value="onlyRemote">仅远程</option><option value="onlyLocal">仅现场</option>
+        </select></label>
+        <label>商机来源<select id="source"></select></label>
+        <label class="check"><input type="checkbox" id="hideSamples">隐藏虚构样例</label>
+      </div>
+    </div>
+    <div class="storage"><b id="save" role="status"></b> · 建议定期导出备份</div>
+  </aside>
+  <section aria-label="商机列表">
+    <div class="tabs" role="group" aria-label="选择跟进范围">
+      <button data-tab="all">全部商机<span></span></button>
+      <button data-tab="saved">已收藏<span></span></button>
+      <button data-tab="active">跟进中<span></span></button>
+      <button data-tab="closed">已归档<span></span></button>
+    </div>
+    <div class="row toolbar">
+      <label><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input id="search" type="search" aria-label="搜索商机" placeholder="项目、技能或地区" maxlength="120"></label>
+      <select id="sort" aria-label="排序方式"><option value="match">匹配度</option><option value="latest">最新发布</option><option value="price">预算优先</option></select>
+      <button id="filtersToggle" aria-expanded="false" aria-controls="filters">筛选</button>
+    </div>
+    <p id="summary" role="status"></p>
+    <div id="results"></div>
+    <button id="more" hidden>显示更多</button>
+  </section>
+</main>
+<dialog id="entry">
+  <form id="edit">
+    <h2 id="editTitle">新增商机</h2>
+    <label>项目名称<input name="title" maxlength="80" required placeholder="例如 门店销量仪表盘"></label>
+    <div class="row">
+      <label>来源<input name="source" maxlength="30" required></label>
+      <label>工作方式<select name="work_mode"><option>远程</option><option>现场</option></select></label>
+      <label>城市<input name="city" maxlength="25" placeholder="不限"></label>
+    </div>
+    <div class="row">
+      <label>最低预算（元）<input name="budget_min" type="number" min="1" max="999999999" placeholder="留空面议"></label>
+      <label>最高预算（元）<input name="budget_max" type="number" min="1" max="999999999" placeholder="可留空"></label>
+    </div>
+    <label>技能标签<input name="tags" maxlength="200" placeholder="最多 10 项，用逗号或空格分隔"></label>
+    <label>项目描述<textarea name="summary" rows="3" maxlength="800"></textarea></label>
+    <label>我的跟进笔记<textarea name="note" rows="2" maxlength="800"></textarea></label>
+    <p role="alert" id="problem"></p>
+    <div class="row"><button id="delete" type="button" class="danger">删除</button><button class="push" type="button" id="cancel">取消</button><button type="button" id="saveEntry" class="primary">保存商机</button></div>
+  </form>
+</dialog>
+<dialog id="ask">
+  <form method="dialog">
+    <h2>确认操作</h2>
+    <p id="question"></p>
+    <div class="row"><button type="button" class="push" value="cancel" autofocus>取消</button><button type="button" class="primary" value="ok">确认</button></div>
+  </form>
+</dialog>
+<dialog id="portable">
+  <form method="dialog">
+    <h2>复制备份</h2>
+    <p>嵌入预览中请复制以下内容，保存到本地 JSON 文件。</p>
+    <textarea readonly id="payload" rows="8" aria-label="备份数据"></textarea>
+    <button type="button" class="primary">完成</button>
+  </form>
+</dialog>
+<div id="notice" role="status"></div>
+<script>
+'use strict';
+// Pure functions, also exercised by radar.test.cjs.
+const stages = ['待评估','跟进中','已归档'];
+const modes = ['all','remote','local','onlyRemote','onlyLocal'];
+const tagsOf = text => [...new Set(text.trim().split(/[\s，,、]+/).filter(Boolean))];
+const sampleRows = [
+  ['连锁烘焙门店 · 销售周报自动化','创客集市','远程','杭州',8000,12000,'Python SQL Excel','整合各分店导出的订单表，生成单品销量、损耗率与每周趋势图。'],
+  ['自然观察手册 · 互动地图','项目工坊','远程','成都',12000,18000,'TypeScript Vue GIS','在移动端地图展示物种观察点，支持按季节和栖息地过滤。'],
+  ['实验室测量仪数据采集','同城协作','现场','苏州',16000,22000,'Python SQL 串口','对接三类测量仪，保存采样数据并生成批次检测报告。'],
+  ['小型展会预约与签到','项目工坊','现场','广州',4999,7600,'小程序 JavaScript','预约时段、生成签到码并统计各活动的到场率。'],
+  ['仓库库存差异核对脚本','创客集市','远程','不限',5000,6000,'Python Excel','对比两个仓储系统的导出文件，标出缺失商品和异常数量。'],
+  ['木工工作室 · 产品画册排版','同城协作','现场','佛山',null,null,'设计 摄影','围绕手工家具制作十二页产品画册，提供印刷版和电子版。'],
+  ['社区运动馆 · 课程预约接口','项目工坊','远程','北京',9000,14000,'Python API SQL','实现预约限额、候补队列与取消后递补，提供接口测试。'],
+  ['田间传感器仪表台','同城协作','现场','武汉',20000,30000,'ESP32 MQTT Vue','显示温湿度和电池趋势，异常波动时提示运维人员。'],
+  ['播客资料检索工具','创客集市','远程','不限',null,null,'Python 搜索','建立节目文稿索引，关键词搜索时跳转到对应时间点。'],
+  ['旧书店会员积分迁移','同城协作','现场','南京',4800,9200,'SQL Excel','核对新旧会员编号，合并重复记录并导出校验表。'],
+  ['雨水花园项目介绍页','项目工坊','远程','厦门',6500,8000,'HTML CSS JavaScript','制作响应式介绍页，展示节水过程图和维护建议。'],
+  ['旅行日志离线编辑器','创客集市','远程','不限',15000,20000,'TypeScript IndexedDB','实现离线编辑、图片整理和打包下载。']
+];
+function examples() {
+  return sampleRows.map(([title,source,work_mode,city,budget_min,budget_max,tags,summary],i) => {
+    const date = new Date(Date.UTC(2026,10,29-i)).toISOString();
+    return {id:'example-'+i,title,source,work_mode,city,budget_min,budget_max,tags:tagsOf(tags),summary,
+      published_at:i===2?null:date,first_seen_at:date,sample:true,star:false,status:'待评估',note:''};
+  });
+}
+function parseRow(row,index) {
+  function fail(field) { throw Error('第 '+(index+1)+' 条记录的'+field+'无效'); }
+  if (!row || typeof row !== 'object') fail('内容');
+  const str = (name,n,required=false) => {
+    const v = row[name] ?? '';
+    if (typeof v!=='string' || v.length>n || (required && !v.trim())) fail(name);
+    return v.trim();
+  };
+  const price = v => {
+    if (v==null || v==='') return null;
+    if (!Number.isInteger(v) || v<1 || v>999999999) fail('预算');
+    return v;
+  };
+  const budget_min=price(row.budget_min), budget_max=price(row.budget_max);
+  if (budget_max!=null && (!budget_min || budget_max<budget_min)) fail('预算区间');
+  if (row.currency && row.currency!=='CNY') fail('币种');
+  if (!['现场','远程'].includes(row.work_mode)) fail('工作方式');
+  const tags=row.tags??[];
+  if (!Array.isArray(tags) || tags.length>10 || tags.some(x=>typeof x!=='string'||!x.trim()||x.length>30) || tags.join(' ').length>200) fail('技能标签');
+  const when = key => {
+    const date=str(key,40);
+    if (!date) return null;
+    if (!Number.isFinite(Date.parse(date))) fail('日期');
+    return date;
+  };
+  return {
+    id:str('id',100)||'import-'+index, title:str('title',80,true), summary:str('summary',800),
+    city:str('city',25)||'不限',source:str('source',30,true),work_mode:row.work_mode,
+    budget_min,budget_max,tags:[...new Set(tags.map(x=>x.trim()))],
+    published_at:when('published_at'), first_seen_at:when('first_seen_at'),
+    sample:row.sample===true,star:row.star===true,status:stages.includes(row.status)?row.status:stages[0],note:str('note',800)
+  };
+}
+function unpack(data) {
+  const source=Array.isArray(data)?data:data?.items;
+  if (!Array.isArray(source) || source.length>1000) throw Error('请提供不超过 1000 条商机的 JSON 数组或备份。');
+  const rows=source.map(parseRow);
+  if (new Set(rows.map(r=>r.id)).size!==rows.length) throw Error('出现重复的商机编号。');
+  return rows;
+}
+function rate(row,pref) {
+  const skills=new Set(tagsOf(pref.skills.toLowerCase()));
+  const matching=row.tags.filter(t=>skills.has(t.toLowerCase()));
+  const score=new Set(matching.map(t=>t.toLowerCase())).size;
+  const preferred=(pref.mode==='remote'&&row.work_mode==='远程')||(pref.mode==='local'&&row.work_mode==='现场');
+  const stamp=Date.parse(row.published_at||row.first_seen_at);
+  return {row,matching,score,preferred,time:Number.isFinite(stamp)?stamp:-Infinity};
+}
+function choose(list,pref) {
+  const query=pref.query.trim().toLowerCase();
+  return list.filter(r=>
+    (!pref.hide || !r.sample) &&
+    (!pref.source || r.source===pref.source) &&
+    (!pref.min || (r.budget_min!=null && r.budget_min>=pref.min)) &&
+    (pref.mode!=='onlyRemote' || r.work_mode==='远程') &&
+    (pref.mode!=='onlyLocal' || r.work_mode==='现场') &&
+    (!query || [r.title,r.summary,r.city,...r.tags].join(' ').toLowerCase().includes(query))
+  ).map(r=>rate(r,pref)).sort((a,b)=>{
+    const first=Number(b.preferred)-Number(a.preferred);
+    if (first) return first;
+    if (pref.sort==='price') return (b.row.budget_min||0)-(a.row.budget_min||0)||b.time-a.time;
+    if (pref.sort==='latest') return b.time-a.time || b.score-a.score;
+    return b.score-a.score || b.time-a.time;
+  });
+}
+// End pure functions
+const $ = id => document.getElementById(id);
+const node=(name,cls,text)=>{
+  const n=document.createElement(name);
+  n.className=cls;
+  if (text!=null) n.textContent=text;
+  return n;
+};
+const params=new URLSearchParams(location.hash.slice(1));
+const variant=/^[a-zA-Z0-9-]{1,64}$/.test(params.get('variant')||'')?params.get('variant'):'base';
+const key='ihaveaplan:opportunity-radar:1:'+variant;
+const customName=params.get('name')?.trim().slice(0,60);
+if (customName) {
+  $('title').textContent=customName;
+  document.title=customName+' · iHaveAPlan';
+}
+if (window.top!==window.self) document.querySelector('nav').hidden=true;
+const accent=params.get('accent')||'';
+if (/^[0-9a-f]{6}$/i.test(accent)) {
+  const style=document.documentElement.style;
+  style.setProperty('--accent','#'+accent);
+  const [r,g,b]=accent.match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+  if (.2126*r+.7152*g+.0722*b>.179) {style.setProperty('--on','#000');style.setProperty('--dark','#19322b');}
+}
+const defaults={skills:'Python, SQL, Excel',min:0,mode:['remote','local'].includes(params.get('option'))?params.get('option'):'all',source:'',query:'',sort:'match',hide:false};
+let pref={...defaults}, items=examples(), tab='all', limit=24, editing=null, timer,storage=true;
+const tabs={all:()=>true,saved:r=>r.star,active:r=>r.status===stages[1],closed:r=>r.status===stages[2]};
+function notify(text){
+  clearTimeout(timer);
+  $('notice').textContent=text;
+  timer=setTimeout(()=>$('notice').textContent='',4300);
+}
+function ask(text) {
+  const prompt=$('ask');
+  prompt.returnValue='cancel';
+  $('question').textContent=text;
+  return new Promise(resolve=>{
+    prompt.onclose=()=>resolve(prompt.returnValue==='ok');
+    prompt.showModal();
+  });
+}
+for(const button of document.querySelectorAll('#ask button,#portable button')){
+  button.onclick=()=>button.closest('dialog').close(button.value);
+}
+function setStore(allowed){
+  storage=allowed;
+  $('save').textContent=allowed?'仅保存在当前浏览器':'临时模式，刷新后更改会丢失';
+}
+function snapshot(){return {version:1,items,pref};}
+function persist(){
+  if (!storage) return;
+  try {localStorage.setItem(key,JSON.stringify(snapshot()));}
+  catch {setStore(false);notify('本地保存失败，请及时导出备份。');}
+}
+function load(data){
+  const next=unpack(data), p=data.pref||{};
+  items=next;
+  pref={
+    skills:typeof p.skills==='string'?p.skills.slice(0,105):defaults.skills,
+    query:typeof p.query==='string'?p.query.slice(0,120):'',
+    mode:modes.includes(p.mode)?p.mode:defaults.mode,
+    min:Number.isInteger(p.min)&&p.min>=0&&p.min<=999999999?p.min:0,
+    sort:['match','price','latest'].includes(p.sort)?p.sort:'match',
+    source:next.some(r=>r.source===p.source)?p.source:'',hide:p.hide===true
+  };
+}
+try{
+  const data=localStorage.getItem(key);
+  if (data) load(JSON.parse(data));
+  setStore(true);
+} catch {setStore(false);}
+function sync(){
+  const sources=[...new Set(items.map(r=>r.source))].sort();
+  if (!sources.includes(pref.source)) pref.source='';
+  $('source').replaceChildren(new Option('全部来源',''),...sources.map(s=>new Option(s,s)));
+  $('source').value=pref.source;
+  $('skills').value=pref.skills;
+  $('budget').value=pref.min||'';
+  $('mode').value=pref.mode;
+  $('search').value=pref.query;
+  $('sort').value=pref.sort;
+  $('hideSamples').checked=pref.hide;
+}
+function readFilters(){
+  pref={query:$('search').value,source:$('source').value,mode:$('mode').value,skills:$('skills').value,
+    min:Math.max(0,Math.min(999999999,Math.trunc(Number($('budget').value)))),sort:$('sort').value,hide:$('hideSamples').checked};
+  limit=24;
+  persist(); render();
+}
+function reset(){
+  pref={...defaults};tab='all';limit=24;sync();persist();render();
+}
+const amount=n=>n.toLocaleString('zh-CN');
+function card({row:r,matching,preferred,score,time}){
+  const article=node('article','panel');
+  const header=node('div','row headline');
+  const favorite=node('button','star');
+  favorite.setAttribute('aria-pressed',String(r.star));
+  favorite.setAttribute('aria-label',(r.star?'取消收藏 ':'收藏 ')+r.title);
+  favorite.title=r.star?'取消收藏':'收藏';
+  favorite.innerHTML='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3 6.3 7 1-5 4.9 1.1 7L12 18l-6.1 3.2 1.1-7-5-4.9 7-1Z"/></svg>';
+  favorite.onclick=()=>{r.star=!r.star;persist();render();};
+  const budget=r.budget_min?'¥'+amount(r.budget_min)+(r.budget_max&&r.budget_max!==r.budget_min?' – '+amount(r.budget_max):''):'预算面议';
+  header.append(node('h3','',r.title),node('span','cash',budget),favorite);
+  article.append(header);
+  if (r.summary) article.append(node('p','',r.summary));
+  const tags=node('div','tags');
+  tags.append(node('span','tag '+(r.work_mode==='远程'?'remote':'local'),r.work_mode+' · '+r.city));
+  for (const tag of r.tags) tags.append(node('span','tag'+(matching.includes(tag)?' hit':''),tag));
+  const info=node('div','metadata row');
+  if (r.sample) info.append(node('span','','虚构样例'));
+  info.append(node('span','',r.source),node('span','',Number.isFinite(time)?(r.published_at?'发布于 ':'发现于 ')+new Date(time).toLocaleDateString('zh-CN'):'日期未知'));
+  article.append(tags,info);
+  if(r.note) article.append(node('p','muted','跟进笔记 · '+r.note));
+  const actions=node('div','actions row');
+  const why=document.createElement('details'), summary=document.createElement('summary');
+  const skillText=pref.skills.trim()?'命中 '+score+' 项技能':'未设技能';
+  summary.append(node('b','',skillText),' · 匹配说明');
+  const reasons=[
+    matching.length?'匹配技能有 '+matching.join('、'):pref.skills.trim()?'技能标签未匹配':'未设技能，按其他条件排序',
+    pref.min?'预算下限达到 ¥'+amount(pref.min):'未设最低预算',
+    preferred?r.work_mode+'优先，排在另一组前面':(pref.mode==='remote'||pref.mode==='local')?r.work_mode+'项目，保留在次选组':r.work_mode+'项目'
+  ];
+  why.append(summary,node('p','',reasons.join('。')+'。'));
+  const edit=node('button','text','编辑');
+  edit.onclick=()=>openEntry(r);
+  const status=document.createElement('select');
+  status.setAttribute('aria-label',r.title+' 跟进状态');
+  status.append(...stages.map(s=>new Option(s,s)));
+  status.value=r.status;
+  status.onchange=()=>{r.status=status.value;persist();render();notify('跟进状态已改为'+r.status);};
+  actions.append(why,edit,status);
+  article.append(actions);
+  return article;
+}
+function render(){
+  const candidates=choose(items,pref), list=candidates.filter(x=>tabs[tab](x.row));
+  const samples=list.filter(({row})=>row.sample).length;
+  $('total').textContent=list.length;
+  $('samples').textContent=samples?'含 '+samples+' 条虚构样例':list.length?'个人数据':'调整条件试试';
+  document.querySelectorAll('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(pref.min===Number(b.dataset.min))));
+  document.querySelectorAll('[data-tab]').forEach(b=>{
+    b.setAttribute('aria-pressed',String(tab===b.dataset.tab));
+    b.firstElementChild.textContent=candidates.filter(x=>tabs[b.dataset.tab](x.row)).length;
+  });
+  $('summary').replaceChildren('共 '+items.length+' 条，当前显示 ',node('b','',list.length),' 条 · '+$('mode').selectedOptions[0].text+(pref.min?' · ¥'+amount(pref.min)+' 起':'')+(pref.source?' · '+pref.source:''));
+  $('results').replaceChildren(...list.slice(0,limit).map(card));
+  $('more').hidden=list.length<=limit;
+  if (!list.length){
+    const box=node('div','empty panel');
+    const clear=node('button','','恢复默认');
+    clear.onclick=reset;
+    box.append(node('h2','','当前没有符合条件的商机'),node('p','muted','可以调整筛选范围，或添加自己的商机。'),clear);
+    $('results').append(box);
+  }
+}
+for (const id of ['skills','budget','source','mode','search','sort','hideSamples']) $(id).oninput=readFilters;
+$('budget').onchange=()=>{$('budget').value=pref.min||'';};
+$('reset').onclick=reset;
+$('more').onclick=()=>{limit+=24;render();};
+document.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{$('budget').value=Number(b.dataset.min)||'';readFilters();});
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;limit=24;render();});
+$('filtersToggle').onclick=()=>{
+  const visible=$('filters').classList.toggle('open');
+  $('filtersToggle').setAttribute('aria-expanded',String(visible));
+  $('filtersToggle').textContent=visible?'收起':'筛选';
+  if (visible) $('filters').scrollIntoView({block:'nearest'});
+};
+const form=$('edit');
+function openEntry(item){
+  editing=item;
+  $('problem').textContent='';
+  $('editTitle').textContent=item?'编辑商机':'新增商机';
+  $('delete').hidden=!item;
+  form.reset();
+  for (const field of form.elements) if (field.name) {
+    const data=item||{source:'手动录入',work_mode:'远程'};
+    field.value=field.name==='tags'?(data.tags||[]).join(','):data[field.name]??'';
+  }
+  $('entry').showModal();
+  form.elements.namedItem('title').focus();
+}
+$('add').onclick=()=>openEntry(null);
+$('cancel').onclick=()=>$('entry').close();
+$('delete').onclick=async()=>{
+  if (!editing || !(await ask('确定删除这条商机和跟进笔记？'))) return;
+  items=items.filter(r=>r!==editing);
+  $('entry').close();sync();persist();render();
+};
+$('saveEntry').onclick=()=>{
+  if (!form.reportValidity()) return;
+  const data=Object.fromEntries(new FormData(form));
+  try {
+    if (!editing && items.length>=1000) throw Error('最多支持 1000 条记录，请先整理当前商机。');
+    for(const k of ['budget_min','budget_max'])data[k]=data[k]?Number(data[k]):null;
+    data.tags=tagsOf(data.tags);
+    const entry=parseRow({...editing,...data,id:editing?.id||'manual-'+Date.now(),first_seen_at:editing?.first_seen_at||new Date().toISOString()},0);
+    if (editing) items[items.indexOf(editing)]=entry;
+    else items.unshift(entry);
+    $('entry').close();
+    sync();persist();render();
+    const visible=choose([entry],pref).length&&tabs[tab](entry);
+    notify(visible?'商机已更新':'商机已更新，当前筛选条件下不可见。');
+  } catch(err) {$('problem').textContent=err.message;}
+};
+$('export').onclick=()=>{
+  if (window.top!==window.self){
+    $('payload').value=JSON.stringify(snapshot(),null,2);
+    $('portable').showModal();
+    $('payload').select();
+    return;
+  }
+  const link=node('a','');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}));
+  link.download='接单雷达-'+variant+'.json';
+  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+};
+$('import').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+  const file=$('file').files[0];
+  $('file').value='';
+  if (!file) return;
+  try {
+    if (file.size>12000000) throw Error('请使用 12 MB 以内的 JSON 文件。');
+    const data=JSON.parse(await file.text());
+    const count=unpack(data).length;
+    if (!(await ask('导入 '+count+' 条商机将替换当前版本的全部数据与偏好。请先导出备份。确认替换？'))) return;
+    load(data);tab='all';limit=24;sync();persist();render();notify('已导入 '+count+' 条商机。');
+  } catch(err) {notify(err instanceof SyntaxError?'文件不是有效的 JSON，原有数据未变。':err.message);}
+};
+sync();
+render();
+</script>
+</body>
+</html>

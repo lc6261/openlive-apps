@@ -1,0 +1,450 @@
+<!doctype html>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>机械臂实验室 · iHaveAPlan</title>
+<style>
+*{box-sizing:border-box}
+:root{--accent:#11665d;--ink:#182e34;--line:#d8dfdc;--dim:#52676b;--mono:"SFMono-Regular",Consolas,monospace}
+body{margin:0;color:var(--ink);background:#f1f4f2;font:14px/1.45 system-ui,"Microsoft YaHei",sans-serif}
+header{border-bottom:1px solid var(--line);background:white}
+nav,main{max-width:1450px;margin:auto;padding:0 clamp(14px,3.2vw,52px)}
+nav,.row,.actions,hgroup,.split,.j label,.tools,.step,footer{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+nav,.split,.j label,footer{justify-content:space-between}
+nav{padding-top:14px;padding-bottom:14px}
+a{color:var(--accent);text-underline-offset:3px}
+a:hover{text-decoration:underline}
+.home{text-decoration:none;color:var(--ink);font:italic 22px Georgia,serif}
+nav small,.eyebrow{font:600 11px var(--mono);letter-spacing:1.1px;color:var(--dim)}
+nav small{padding-left:12px;border-left:1px solid var(--line)}
+button,select{cursor:pointer;background:#fff;color:var(--ink);border:1px solid #cbd5d1;border-radius:7px;font-weight:500;font-size:13px;font-family:inherit;padding:8px 12px;line-height:1.25}
+button:hover:not(:disabled),select:hover{border-color:var(--accent);color:var(--accent);background:#eff7f5}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #ef8828;outline-offset:2px}
+.primary,.primary:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:white}
+.primary:hover{filter:brightness(1.12)}
+hgroup{margin:20px 0 16px;justify-content:space-between;gap:12px}
+h1,h2,p{margin:0}
+h1{font-weight:660;font-size:clamp(24px,2.4vw,33px);letter-spacing:-.5px;overflow-wrap:anywhere}
+h2{font-size:17px;letter-spacing:.1px}
+hgroup p{color:var(--dim);margin-top:5px;font-size:13px}
+.badge{border:1px solid #bdd7cc;background:#e8f5ef;color:#22594c;border-radius:20px;font-size:12px;padding:4px 10px;white-space:nowrap}
+.badge::before{content:"";display:inline-block;width:6px;height:6px;margin-right:6px;background:#269870;border-radius:50%;vertical-align:2px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:1fr auto;gap:16px}
+.card{border-radius:14px;background:white;border:1px solid var(--line);min-width:0;box-shadow:0 2px 3px #1c373606}
+.stage{position:relative;overflow:hidden;background:radial-gradient(ellipse at 48% 32%,#fcfdfb,#edf2ee 70%,#e1e9e6);min-height:clamp(420px,52vh,660px)}
+#scene{width:100%;height:100%;position:absolute;inset:0;cursor:grab;touch-action:none}
+#scene:active{cursor:grabbing}
+.strip,.info{position:absolute;left:17px;right:17px;display:flex;align-items:center;justify-content:space-between;pointer-events:none;gap:6px;flex-wrap:wrap}
+.strip{top:15px}.info{bottom:15px;font:12px var(--mono);color:var(--dim)}
+.strip button,.strip label{pointer-events:auto}
+.strip button{background:#fffc;border-color:var(--line);padding:7px 10px;font-size:12px}
+.strip button[aria-pressed=true]{background:var(--ink);color:white}
+#state{font-weight:650;letter-spacing:.5px;color:#176355}
+#state.warn,#message.warn{color:#ab330a}
+#xyz{white-space:pre;background:#ffffffda;padding:7px;border-radius:6px;color:var(--ink)}
+#grip{font-size:13px;color:var(--ink);background:#ffffffdb;padding:6px 10px;border-radius:7px}
+.controls{padding:19px 21px;grid-row:1/3;grid-column:2}
+.controls .top{padding-bottom:15px;border-bottom:1px solid var(--line)}
+.controls small,.tip{font-size:12px;color:var(--dim)}
+.j{margin:15px 0 13px}
+.j label{font-weight:550;gap:3px}
+.j label b{display:inline-block;font:12px var(--mono);color:var(--dim);width:29px}
+output{font:600 15px var(--mono);color:var(--accent)}
+input[type=range]{display:block;width:100%;margin:4px 0;min-height:19px;cursor:pointer;accent-color:var(--accent)}
+.j .split{font:11px var(--mono);color:var(--dim)}
+.save{border-top:1px solid var(--line);padding-top:13px}
+.save .row{gap:6px;margin-bottom:9px}
+.save button{flex:1;padding:10px 4px;white-space:nowrap}
+.save #remove{color:#9e4528}
+.time{padding:16px 18px}
+.time h2{display:inline}
+#clock{font:13px var(--mono);color:var(--dim)}
+#play{min-width:86px}
+#scrub{margin:11px 0 8px}
+#frames{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding:3px 2px 6px}
+.step{justify-content:center;flex:1 0 64px;white-space:nowrap;gap:4px;padding:8px 5px;flex-direction:column;border-color:var(--line);font-size:12px}
+.step span{font:11px var(--mono);color:var(--dim)}
+.step[aria-current=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:#edf6f2;color:var(--accent)}
+footer{padding:15px 0 20px;color:var(--dim);font-size:12px}
+footer a{color:inherit}
+#message{font-size:13px;color:var(--accent)}
+#message:empty{display:none}
+#message:not(:empty){margin-top:12px;border-left:3px solid currentColor;padding-left:10px}
+[hidden]{display:none!important}
+@media(max-width:1050px){.workspace{grid-template-columns:minmax(0,1fr) 286px;gap:12px}.controls{padding:15px}.stage{min-height:410px}.info{font-size:11px}}
+@media(max-width:840px){.workspace{display:flex;flex-direction:column;gap:10px}.stage{min-height:0;height:clamp(320px,52vh,530px)}.time{order:1}.controls{order:2}#joints{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}.j{margin:10px 0}.save{margin-top:8px}.save button{max-width:180px}.time{padding:13px 15px}.actions{gap:5px}nav small{display:none}}
+@media(max-width:520px){nav,main{padding-left:10px;padding-right:10px}nav{padding-top:11px;padding-bottom:11px}.home{font-size:20px}hgroup{margin:12px 3px 11px}.stage{height:clamp(305px,44vh,424px)}.strip,.info{left:10px;right:10px}.strip{top:9px}.info{bottom:9px}.strip button{padding:6px}.row,.actions,.tools{gap:5px}button,select{font-size:12px;padding:8px}#joints{gap:0 17px}.j label{font-size:12px}.j label b{width:19px;font-size:10px}output{font-size:13px}.controls{padding:14px}.hint{display:none}#grip{font-size:11px}.info{font-size:10px}#state{font-size:11px}#play{min-width:72px}.time h2{font-size:15px}.step{flex-basis:56px}.badge{font-size:11px}}
+</style>
+</head>
+<body>
+<header><nav><div class="row"><a class="home" href="https://ihaveaplan.live/#apps" target="_blank" rel="noopener">iHaveAPlan</a><small>ARM LAB &nbsp; / &nbsp; 1.0.0</small></div><span class="badge">离线仿真 · 无设备连接</span></nav></header>
+<main>
+<hgroup><div><h1 id="title">机械臂实验室</h1><p>从 A 区拾取工件，转向 B 区放下。拖动画面旋转视角。</p></div>
+<div class="actions"><button id="import">导入动作</button><input type="file" id="file" accept=".json,application/json" hidden><button id="export">导出 JSON ↓</button><button id="reset">恢复示例</button></div></hgroup>
+<div class="workspace">
+<section class="stage card" aria-label="仿真视窗">
+<canvas id="scene" tabindex="0" aria-label="机械臂三维视图，拖动或用方向键旋转"></canvas>
+<div class="strip"><span class="eyebrow" id="state">就绪</span><div class="row"><button id="trail" aria-pressed="true">轨迹</button><button id="top">俯视</button><button id="home">复位视角</button></div></div>
+<div class="info"><span id="xyz"></span><span class="hint">拖动旋转 · 滚轮缩放</span><span id="grip"></span></div>
+</section>
+<section class="card controls">
+<div class="split top"><h2>关节调节</h2><small id="frameId"></small></div>
+<div id="joints"></div>
+<div class="save"><div class="row"><button class="primary" id="save">更新此帧</button><button id="add">插入新帧</button><button id="remove">删除</button></div><p class="tip">调节后可替换当前帧，或在它之后插入。长度以仿真单位表示，仅用于教学。</p></div>
+</section>
+<section class="card time" aria-label="动作序列">
+<div class="split"><div class="row"><h2>动作序列</h2><span id="clock"></span></div><div class="tools"><button id="start" aria-label="回到起点">↤</button><button id="play" class="primary">▶ 播放</button><select id="speed" aria-label="播放速度"><option value="slow">0.5×</option><option value="normal">1×</option><option value="fast">2×</option></select></div></div>
+<input aria-label="时间轴" type="range" id="scrub" step="0.001" min="0" value="0">
+<div id="frames"></div>
+</section>
+</div>
+<p role="status" id="message"></p>
+<footer><span id="storage"></span><a href="https://ihaveaplan.live/#apps" target="_blank" rel="noopener">返回软件广场 ↗</a></footer>
+</main>
+<script>
+'use strict';
+// Geometry uses a right-handed, Z-up world in arbitrary teaching units.
+const rad=Math.PI/180, sin=Math.sin, cos=Math.cos, clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+const add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]), mul=(a,k)=>a.map(v=>v*k);
+const dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0), cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a];
+const norm=v=>mul(v,1/(Math.hypot(...v)||1)), mix=(a,b,f)=>add(a,mul(sub(b,a),f));
+const Z=[0,0,1],X=[1,0,0], base=[0,0,1.6], L=3.15, tool=1.16, block=.72, floor=.07;
+const axes=[['底座',-120,120],['肩部',0,125],['肘部',0,150],['腕俯仰',-130,130],['腕旋转',-180,180],['夹爪',0,100]];
+const yawVector=a=>[cos(a*rad),sin(a*rad),0];
+const site=a=>add(mul(yawVector(a),4.1),[0,0,floor+block/2]);
+const A=site(-42), B=site(42);
+function forward([yaw,s,e,w,t,j]){
+  const r=yawVector(yaw), side=cross(Z,r), dir=a=>add(mul(r,cos(a*rad)),mul(Z,sin(a*rad)));
+  const elbow=add(base,mul(dir(s),L)), wrist=add(elbow,mul(dir(s-e),L)), d=dir(s-e+w);
+  const tip=add(wrist,mul(d,tool)), hand=add(mul(side,cos(t*rad)),mul(cross(d,side),sin(t*rad)));
+  const gap=block+.62*j/100;
+  const low=Math.min(...[-1,1].map(sign=>add(add(tip,mul(d,.29)),mul(hand,sign*(gap/2+.12)))[2]));
+  return {r,side,elbow,wrist,d,tip,hand,gap,low:Math.min(low,wrist[2]-.28,elbow[2]-.35)};
+}
+function samplePose(yaw,h,j){
+  const z=h+tool-base[2], half=Math.acos(Math.hypot(4.1,z)/(2*L))/rad;
+  const s=Math.atan2(z,4.1)/rad+half;
+  return [yaw,s,half*2,half*2-s-90,0,j];
+}
+function demo(){
+  return [['待机',-42,2.15,100],['下降',-42,A[2],100],['夹取',-42,A[2],0],['抬升',-42,2.25,0],['转向',0,2.25,0],['移动',42,2.25,0],['对准',42,B[2],0],['放下',42,B[2],100],['撤回',42,2.15,100],['归位',-42,2.15,100]].map(([name,...args])=>({name,q:samplePose(...args)}));
+}
+function decode(input){
+  const data=JSON.parse(input);
+  if(data?.format!=='arm-lab-v1'||!Array.isArray(data.frames)||data.frames.length<2||data.frames.length>64)throw Error('需要 2 到 64 个有效动作帧。');
+  return data.frames.map(({name,q})=>{
+    if(typeof name!=='string'||!name.trim()||name.length>24||!Array.isArray(q)||q.length!==6||
+       q.some((v,i)=>!Number.isFinite(v)||v<axes[i][1]||v>axes[i][2]))throw Error('帧名称、关节数量或角度范围不正确。');
+    return {name:name.trim(),q};
+  });
+}
+const encode=frames=>JSON.stringify({format:'arm-lab-v1',frames},null,2);
+function poseAt(frames,at){
+  const i=Math.floor(at),f=at-i;
+  return mix(frames[i].q,frames[Math.min(i+1,frames.length-1)].q,f*f*(3-2*f));
+}
+// Replaying transitions from the start makes backward scrubbing deterministic.
+function payload(frames,at,q){
+  let held=false,p=A.slice(),angle=-42;
+  function interact(v){
+    const {tip,d}=forward(v);
+    if(held&&v[5]>=30){
+      held=false;p=[tip[0],tip[1],A[2]];angle=v[0]-v[4];
+    }else if(!held&&v[5]<=8&&Math.hypot(...sub(tip,p))<.17&&d[2]<-.98)held=true;
+  }
+  for(let i=0;i<=Math.floor(at);i++)interact(frames[i].q);
+  interact(q);
+  if(held){p=forward(q).tip;angle=q[0]+q[4]}
+  return {held,p,angle,placed:!held&&Math.hypot(...sub(p,B))<.24};
+}
+// Browser UI
+const $=id=>document.getElementById(id);
+const opts=new URLSearchParams(location.hash.slice(1)),variant=opts.get('variant')||'default';
+const key='ihaveaplan:arm-lab:v1:'+variant.slice(0,100);
+if(opts.get('name'))document.title=$('title').textContent=opts.get('name').slice(0,48);
+if(/^[a-f0-9]{6}$/i.test(opts.get('accent')))document.documentElement.style.setProperty('--accent','#'+opts.get('accent'));
+const speeds={slow:.5,normal:1,fast:2};
+$('speed').value=Object.hasOwn(speeds,opts.get('option'))?opts.get('option'):'normal';
+let frames=demo(),available=false;
+try{const saved=localStorage.getItem(key);available=true;if(saved)frames=decode(saved)}catch{}
+function storageHint(){$('storage').textContent=available?'个人序列保存在当前浏览器 · 仅模拟，无真机控制':'临时会话 · 请在离开前导出 JSON'}
+storageHint();
+let at=0, q=frames[0].q.slice(),playing=false,edited=false,trail=true,last=0,selected=-1;
+let az=25,el=24,zoom=1,drag=null;
+const canvas=$('scene'), ctx=canvas.getContext('2d');
+let W,H,scale,R,V,C,center;
+const point=p=>{const v=sub(p,center);return [W/2+dot(v,R)*scale,H*.51-dot(v,V)*scale]};
+const color=(hex,k)=>'rgb('+[1,3,5].map(i=>Math.round(clamp(parseInt(hex.slice(i,i+2),16)*k,0,255))).join(',')+')';
+function line(a,b,col,width=1){
+  ctx.strokeStyle=col;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(...point(a));ctx.lineTo(...point(b));ctx.stroke();
+}
+function poly(vertices,fill,stroke,width=1){
+  ctx.beginPath();vertices.forEach((v,i)=>i?ctx.lineTo(...point(v)):ctx.moveTo(...point(v)));ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill()}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke()}
+}
+function disk(p,r,fill,stroke){
+  const [x,y]=point(p);ctx.beginPath();ctx.ellipse(x,y,r*scale,r*scale*C[2],0,0,Math.PI*2);
+  if(fill){ctx.fillStyle=fill;ctx.fill()}
+  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}
+}
+const light=norm([.45,-.65,1.2]);
+let faces=[];
+function face(v,n,col){
+  if(dot(n,C)<=-.0001)return;
+  const shade=.72+.35*dot(n,light)+.1*dot(n,C);
+  faces.push({v,z:v.reduce((s,p)=>s+dot(p,C),0)/v.length,col:color(col,shade)});
+}
+function box(p,axes,dims,col){
+  const a=axes.map((v,i)=>mul(v,dims[i]/2));
+  for(let i=0;i<3;i++){
+    const normal=axes[i],sgn=dot(normal,C)>0?1:-1;
+    const offset=add(p,mul(a[i],sgn)),u=a[(i+1)%3],v=a[(i+2)%3];
+    face([add(add(offset,u),v),add(sub(offset,u),v),sub(sub(offset,u),v),sub(add(offset,u),v)],mul(normal,sgn),col);
+  }
+}
+function cyl(p,axis,r,h,col){
+  const a=norm(cross(axis,Math.abs(axis[2])>.99?X:Z)),b=cross(axis,a),d=mul(axis,h/2);
+  const sides=24,ring=Array.from({length:sides},(_,i)=>add(mul(a,cos(i*2*Math.PI/sides)),mul(b,sin(i*2*Math.PI/sides))));
+  const bottom=ring.map(v=>add(sub(p,d),mul(v,r))),top=ring.map(v=>add(add(p,d),mul(v,r)));
+  for(let i=0;i<sides;i++){
+    const j=(i+1)%sides;
+    face([bottom[i],bottom[j],top[j],top[i]],norm(add(ring[i],ring[j])),col);
+  }
+  face(top,axis,col);face(bottom,mul(axis,-1),col);
+}
+function flush(){
+  faces.sort((a,b)=>a.z-b.z);
+  for(const f of faces)poly(f.v,f.col,f.col,.7);
+  faces=[];
+}
+
+const steel='#31475a',dark='#1a303c',alum='#cfdbdc',orange='#ff992d',teal='#16978a';
+function link(a,b,side,width,depth,col){
+  const axis=norm(sub(b,a)),u=cross(axis,side),length=Math.hypot(...sub(b,a));
+  const vectors=[axis,side,u],p=mix(a,b,.5);
+  for(let i=0;i<5;i++)box(mix(a,b,(i+.5)/5),vectors,[length/5+.004,depth,width],col);
+  const front=mul(side,(dot(side,C)>0?1:-1)*(depth/2+.016));
+  box(add(p,front),vectors,[length*.57,.032,width*.38],steel);
+  box(add(mix(a,b,.29),mul(front,1.1)),vectors,[length*.07,.014,width*.15],alum);
+}
+function joint(p,side,r,depth){
+  const n=dot(side,C)<0?mul(side,-1):side;
+  cyl(p,n,r,depth,orange);
+  cyl(add(p,mul(n,depth/2+.018)),n,r*.83,.095,steel);
+  cyl(add(p,mul(n,depth/2+.08)),n,r*.58,.045,alum);
+  cyl(add(p,mul(n,depth/2+.109)),n,r*.26,.045,dark);
+}
+function label(p,label,col){
+  const [x,y]=point(p);
+  ctx.fillStyle=col;ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x,y);
+}
+function draw(){
+  if(!W||!H)return;
+  C=add(mul(yawVector(az),cos(el*rad)),mul(Z,sin(el*rad)));
+  R=norm(cross(Z,C));V=cross(C,R);
+  center=[1.65,0,1.86];scale=Math.min(W/9.5,(H-58)/7.5)*zoom;
+  ctx.clearRect(0,0,W,H);
+  const {side,elbow,wrist,d,tip,hand,gap,low}=forward(q);
+  const obj=payload(frames,at,q);
+  const max=24;
+  for(let i=-max;i<=max;i++){
+    const col=i%4===0?'#bacdc89e':'#c1d3cb6a';
+    line([i,-max,0],[i,max,0],col);line([-max,i,0],[max,i,0],col);
+  }
+  disk([0,0,0],4.1,null,'#92b8ae8c');
+  for(const [p,txt,col] of [[A,'A','#cc7821'],[B,'B','#0a7c73']]){
+    const ground=[p[0],p[1],floor];
+    disk(ground,1.03,col+'21',col);
+    ctx.setLineDash([4,4]);disk(ground,.70,null,col);ctx.setLineDash([]);
+    label(mul(ground,1.31),txt,col);
+  }
+  const shadow=p=>[p[0]-.26*p[2],p[1]+.22*p[2],0];
+  ctx.save();ctx.lineCap='round';ctx.filter='blur('+Math.max(2,scale*.1)+'px)';
+  for(const [a,b] of [[base,elbow],[elbow,wrist],[wrist,tip]])line(shadow(a),shadow(b),'#27424225',scale*.5);
+  disk([0,0,0],1.13,'#233b3940');disk(shadow(obj.p),.53,'#253b4133');ctx.restore();
+  if(trail){
+    ctx.save();ctx.strokeStyle='#147b7288';ctx.lineWidth=1.8;ctx.setLineDash([4,4]);ctx.beginPath();
+    for(let n=0;n<=(frames.length-1)*10;n++){
+      const a=point(forward(poseAt(frames,n/10)).tip);
+      if(!n)ctx.moveTo(...a);else ctx.lineTo(...a);
+    }
+    ctx.stroke();ctx.restore();
+  }
+  cyl([0,0,.13],Z,1,.26,steel);
+  cyl([0,0,.32],Z,.80,.16,alum);
+  cyl([0,0,.47],Z,.72,.15,dark);
+  cyl([0,0,.57],Z,.72,.06,teal);
+  cyl([0,0,.75],Z,.69,.30,orange);
+  box([0,0,1.18],[yawVector(q[0]),side,Z],[.72,.83,.87],orange);
+  for(let i=0;i<6;i++)cyl(add([0,0,.26],mul(yawVector(60*i),.89)),Z,.060,.04,alum);
+  link(base,elbow,side,.63,.56,orange);
+  link(elbow,wrist,side,.48,.45,orange);
+  joint(base,side,.53,1.02);joint(elbow,side,.44,.81);joint(wrist,side,.34,.67);
+  const fingerAxes=[d,hand,cross(d,hand)];
+  cyl(add(wrist,mul(d,.42)),d,.27,.39,steel);
+  cyl(add(wrist,mul(d,.59)),d,.31,.10,alum);
+  box(add(wrist,mul(d,.69)),fingerAxes,[.17,1.18,.38],dark);
+  for(const sign of [-1,1]){
+    const off=mul(hand,sign*(gap/2+.07));
+    box(add(add(wrist,mul(d,.8)),off),fingerAxes,[.20,.25,.37],alum);
+    box(add(add(wrist,mul(d,1.16)),off),fingerAxes,[.61,.14,.30],steel);
+    box(add(add(tip,mul(d,.045)),mul(off,.93)),fingerAxes,[.39,.07,.225],alum);
+  }
+  const up=obj.held?mul(d,-1):Z;
+  const u=obj.held?cross(d,hand):yawVector(obj.angle),v=cross(up,u);
+  box(obj.p,[u,v,up],[block,block,block],teal);
+  box(add(obj.p,mul(up,block/2)),[u,v,up],[.32,.32,.016],'#80ded1');
+  flush();
+  $('xyz').textContent=tip.map((x,i)=>'XYZ'[i]+' '+x.toFixed(2)).join('  ');
+  $('state').textContent=low<0?'低于地面':edited?'姿态预览':playing?'正在仿真':at===frames.length-1?'序列结束':'仿真就绪';
+  $('state').classList.toggle('warn',low<0);
+  $('grip').textContent=obj.held?'已夹取':obj.placed?'已送达 B 区':q[5]<=8?'夹爪闭合':'夹爪张开';
+}
+function resize(){
+  W=canvas.clientWidth;H=canvas.clientHeight;
+  const ratio=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=Math.round(W*ratio);canvas.height=Math.round(H*ratio);
+  ctx.setTransform(ratio,0,0,ratio,0,0);draw();
+}
+function message(text,bad=false){
+  $('message').textContent=text;$('message').classList.toggle('warn',bad);
+}
+function persist(){
+  try{localStorage.setItem(key,encode(frames));available=true}catch{available=false}
+  storageHint();
+}
+const sliders=axes.map(([name,min,max],i)=>{
+  const div=document.createElement('div');div.className='j';
+  const unit=i===5?'%':'°';
+  div.innerHTML='<label for="joint'+i+'"><span><b>J'+(i+1)+'</b>'+name+'</span><output></output></label>'+
+    '<input type="range" id="joint'+i+'" min="'+min+'" max="'+max+'" step=".1">'+
+    '<div class="split"><span>'+min+unit+'</span><span>'+max+unit+'</span></div>';
+  $('joints').append(div);
+  const input=div.querySelector('input'),output=div.querySelector('output');
+  input.oninput=()=>{pause();edited=true;q[i]=Number(input.value);sync();message('姿态尚未存入序列。请选择「更新此帧」或「插入新帧」。')};
+  return v=>{input.value=v;output.textContent=Number(v.toFixed(1))+unit};
+});
+const duration=1.05;
+function sync(){
+  sliders.forEach((set,i)=>set(q[i]));
+  const k=Math.floor(at);
+  if(k!==selected){
+    selected=k;
+    [...$('frames').children].forEach((el,i)=>el.setAttribute('aria-current',String(i===k)));
+    const host=$('frames'),btn=host.children[k];
+    if(btn){
+      const rect=btn.getBoundingClientRect(), list=host.getBoundingClientRect();
+      if(rect.right>list.right||rect.left<list.left)host.scrollLeft+=rect.left-list.left-8;
+    }
+  }
+  $('scrub').value=at;
+  $('frameId').textContent='第 '+(k+1)+' / '+frames.length+' 帧';
+  $('clock').textContent=(duration*at).toFixed(1)+' / '+(duration*(frames.length-1)).toFixed(1)+' s';
+  $('play').textContent=playing?'Ⅱ 暂停':at>=frames.length-1?'↻ 重播':'▶ 播放';
+  $('remove').disabled=frames.length<=2;
+  $('add').disabled=frames.length>=64;
+  draw();
+}
+function rebuild(){
+  $('frames').replaceChildren();
+  frames.forEach(({name},i)=>{
+    const b=document.createElement('button'),n=document.createElement('span');
+    b.className='step';n.textContent=String(i+1).padStart(2,'0');b.append(n,name);
+    b.onclick=()=>seek(i);$('frames').append(b);
+  });
+  selected=-1;
+  $('scrub').max=frames.length-1;
+}
+function pause(){playing=false;cancelAnimationFrame(last)}
+function seek(x){
+  pause();at=x;q=poseAt(frames,at);edited=false;message('');sync();
+}
+function confirmChange(){
+  return !edited||confirm('放弃当前未保存的姿态？');
+}
+function commit(mode){
+  const i=Math.floor(at);
+  pause();
+  if(mode==='remove'){
+    if(frames.length<=2)return;
+    frames.splice(i,1);at=Math.min(i,frames.length-1);
+  }else if(mode==='add'){
+    if(frames.length>=64)return;
+    frames.splice(i+1,0,{name:'自定义',q:q.slice()});at=i+1;
+  }else{frames[i].q=q.slice();at=i}
+  rebuild();seek(at);persist();message(mode==='remove'?'已删除所选帧。':'已更新动作序列。');
+}
+$('save').onclick=()=>commit('save');
+$('add').onclick=()=>commit('add');
+$('remove').onclick=()=>commit('remove');
+$('scrub').oninput=e=>seek(+e.target.value);
+$('start').onclick=()=>seek(0);
+$('play').onclick=()=>{
+  if(playing){pause();sync();return}
+  if(!confirmChange())return;
+  if(at>=frames.length-1)at=0;
+  edited=false;playing=true;message('');
+  let previous=performance.now();
+  function tick(now){
+    if(!playing)return;
+    at=clamp(at+Math.max(0,Math.min(now-previous,100))*speeds[$('speed').value]/(1000*duration),0,frames.length-1);
+    previous=now;
+    q=poseAt(frames,at);
+    if(at>=frames.length-1)playing=false;
+    sync();if(playing)last=requestAnimationFrame(tick);
+  }
+  last=requestAnimationFrame(tick);
+};
+$('reset').onclick=()=>{
+  pause();sync();
+  if(confirm('使用十帧取放示例替换当前序列？')){frames=demo();rebuild();seek(0);persist()}
+};
+$('export').onclick=()=>{
+  if(edited&&!confirm('当前姿态未写入，仍导出已保存的序列？'))return;
+  const url=URL.createObjectURL(new Blob([encode(frames)],{type:'application/json'}));
+  const a=document.createElement('a');a.href=url;a.download='arm-lab.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+};
+$('import').onclick=()=>{pause();sync();$('file').click()};
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    if(f.size>65536)throw Error();
+    const next=decode(await f.text());
+    if(!confirm('用导入的 '+next.length+' 帧覆盖当前序列？'))return;
+    frames=next;rebuild();seek(0);persist();message('导入成功。');
+  }catch{message('无法导入。需要 64 KB 以内的 Arm Lab v1 JSON，包含 2 至 64 帧且各关节均在范围内。',true)}
+  finally{e.target.value=''}
+};
+$('trail').onclick=()=>{trail=!trail;$('trail').setAttribute('aria-pressed',String(trail));draw()};
+$('top').onclick=()=>{az=0;el=89.9;zoom=1;draw()};
+$('home').onclick=()=>{az=25;el=24;zoom=1;draw()};
+canvas.onpointerdown=e=>{
+  if(!e.isPrimary)return;canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,az,el];
+};
+canvas.onpointermove=e=>{
+  if(!drag||!e.isPrimary)return;
+  az=drag[2]-(e.clientX-drag[0])*.42;el=clamp(drag[3]+(e.clientY-drag[1])*.38,7,89.9);draw();
+};
+canvas.onlostpointercapture=()=>{drag=null};
+canvas.onwheel=e=>{
+  if(e.ctrlKey)return;
+  e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.58,1.85);draw();
+};
+canvas.onkeydown=e=>{
+  if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();az+=e.key==='ArrowLeft'?-8:e.key==='ArrowRight'?8:0;
+  el=clamp(el+(e.key==='ArrowUp'?6:e.key==='ArrowDown'?-6:0),7,89.9);draw();
+};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){pause();sync()}});
+rebuild();sync();resize();
+new ResizeObserver(resize).observe(canvas);
+</script>
+</body>
+</html>

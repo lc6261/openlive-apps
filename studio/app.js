@@ -4,13 +4,14 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 'use strict';
 const repo='https://github.com/lc6261/openlive-apps';
 const byId=id=>document.getElementById(id);
-const apps=[
- ['pulse-kanban','PulseBoard','任务看板','添加、筛选和拖动任务卡片，用四列看板跟踪进度。','初始任务',[['sample','带示例任务'],['blank','空白看板']]],
- ['inkflow-md','InkFlow Studio','Markdown 编辑器','边写边看排版效果，自动保存草稿，随时导出文稿。','编辑字号',[['15','15 px · 标准'],['18','18 px · 舒适'],['21','21 px · 大字']]],
- ['pixel-synth','WaveLab Synth','节奏鼓机','点亮节拍，叠加音轨，试听自己编排的 16 步循环。','初始速度',Array.from({length:91},(_,i)=>[String(i+70),(i+70)+' BPM'])],
- ['pathforge','PathForge Arena','寻路实验室','绘制障碍或生成迷宫，比较 A* 和 BFS 的搜索路径。','网格尺寸',[['normal','标准'],['small','小型'],['large','大型']]]
-].map(([slug,en,cn,desc,setting,values],i)=>({slug,en,cn,desc,setting,values,i}));
-const storage='openlive:library:1';
+let activeApp=apps[0];
+function selectProject(slug) {
+  const next=apps.find(a=>a.slug===slug);
+  if (!next || next===activeApp) return;
+  activeApp=next;
+  window.dispatchEvent(new CustomEvent('plan:project',{detail:next}));
+}
+const storage='ihaveaplan:library:2';
 const tones={'007d5b':'松绿','2760bb':'海蓝','7549ac':'紫罗兰','b24734':'砖红','39445a':'石墨'};
 function el(tag,cls,text){
   const node=document.createElement(tag);
@@ -42,9 +43,9 @@ function card(app,v){
   const url=appUrl(app,v);
   const article=el('article');
   const cover=link('','cover',url);cover.setAttribute('aria-label','打开'+(v?v.name:cn));
-  const img=el('img');img.alt='';img.src='./studio/'+slug+'.svg';cover.append(img);
+  const img=el('img');img.alt='';img.src='./studio/'+slug+'.png';cover.append(img);
   const body=el('div','info'),meta=el('div','meta'),actions=el('div','actions');
-  const source=link('源码 ↗','',repo+'/tree/main/apps/'+slug);
+  const source=link('源码 ↗','',app.repo+'/tree/v1.0.0');
   source.setAttribute('aria-label',cn+'源码');
   meta.append(el('span','',en),v?button('移除','remove',()=>remove(v)):source);
   const title=el('h3');title.append(link(v?v.name:cn,'',url));
@@ -53,7 +54,12 @@ function card(app,v){
   const edit=button(v?'修改设置':'＋ 定制','',()=>customize(app,v));edit.setAttribute('aria-label',(v?'修改设置 ':'定制 ')+(v?v.name:cn));
   actions.append(link('打开应用 ↗','primary',url),edit);
   body.append(meta,title,el('p','',label),actions);
-  if(!v)body.append(link('为此应用提想法 →','ideaLink','#idea/'+slug));
+  if(!v){
+    const links=el('div','branchLinks');
+    links.append(link('Fork ↗','',app.repo+'/fork'),link('发起想法','', '#idea/'+slug),
+      button('复制给 Agent','',()=>planJoin.copyProject(slug)));
+    body.append(links);
+  }
   article.append(cover,body);
   return article;
 }
@@ -92,9 +98,7 @@ function customize(app,v){
   form.elements.accent.value=v?v.accent:'007d5b';
   byId('setting').textContent=app.setting;
   byId('option').replaceChildren(...app.values.map(([key,label])=>new Option(label,key)));
-  byId('option').value=v?v.option:(app.slug==='pixel-synth'?'118':app.values[0][0]);
-  byId('option').disabled=Boolean(v && app.slug==='pulse-kanban');
-  if(byId('option').disabled)byId('setting').textContent+='（创建后保留已有任务）';
+  byId('option').value=v?v.option:app.values[0][0];
   form.onsubmit=e=>{
     e.preventDefault();
     const name=byId('title').value.trim(), list=read();

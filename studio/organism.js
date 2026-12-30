@@ -1,534 +1,187 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this
 file, You can obtain one at https://mozilla.org/MPL/2.0/. */
-// The existing same-origin OpenLive viewer supplies the graph and translations.
-// All development activity here is simulated. The GitHub feed lives in activity.js.
-import {chip, el, fmt, liveList, pulse, raw, rel, setKids, startRelativeClock, unitIdsIn, withUnitLinks} from '/openlive/js/ui.js';
-import {renderOrganism} from '/openlive/js/organism.js';
-import {
-  getLang, mountLangSwitcher, onLangChange, t, tAssembled, tBuild, tBuildStatus,
-  tCodeMeta, tCredited, tDependsOn, tHeld, tPending, tJustIn, tKind,
-  tModulesVerified, tPreviewTitle, tPts, tRegion, tStatus, tTagline, tUnclaimed,
-  tUnitMeta, tVerifiedUnitsCount
-} from '/openlive/js/i18n.js';
-
-const main = byId('main');
-const justInBar = byId('just-in');
-const state = {view: '', slug: 'pulse-kanban', projects: [], selectedUnitId: null, selectedMsgKey: null};
-const translate = (zh, en) => getLang() === 'zh' ? zh : en;
-const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const graph = el('section', {class:'live-graph', 'aria-label':'协作模拟 / Simulated collaboration'});
-let liveUi, request, timer, paused = false;
-let lastFocus;
-const currentApp = () => apps.find(a => a.slug === state.slug);
-const switchView = view => { location.hash = view; };
-const joinDevelopment = () => switchView('activity');
-const customizeProject = () => customize(currentApp());
-
-async function apiJson(path, signal = AbortSignal.timeout(10000)) {
-  const response = await fetch('/openlive/' + path, {signal, credentials:'omit', cache:'no-store'});
-  if (!response.ok) throw Error('Demo unavailable');
-  return response.json();
-}
-
-function applyLanguage() {
-  const demo = ['live','preview','board'].includes(document.body.dataset.view);
-  const english = demo && getLang() === 'en';
-  document.documentElement.lang = english ? 'en' : 'zh-CN';
-  for (const node of document.querySelectorAll('[data-en]')) {
-    node.dataset.zh ??= node.textContent;
-    node.textContent = english ? node.dataset.en : node.dataset.zh;
+'use strict';
+(()=>{
+  const main=byId('main'),bar=byId('just-in'),dialog=byId('taskDialog');
+  const palette=['#bd7918','#426fa0','#178278','#8264ad','#b55037','#878030'];
+  let en=false,stopped=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try{en=localStorage.getItem('plan.language')==='en'}catch{}
+  const tr=(a,b)=>en?b:a;
+  const liveViews=['live','board','preview'];
+  const view=()=>document.body.dataset.view;
+  function language(){
+    const switcher=el('div','lang-switch');
+    for(const [label,value] of [['中文',false],['English',true]]){
+      const b=button(label,'lang-btn',()=>{
+        en=value;
+        try{localStorage.setItem('plan.language',en?'en':'zh')}catch{}
+        render();
+      });
+      b.dataset.enButton=String(value);
+      switcher.append(b);
+    }
+    document.querySelector('.site-actions').append(switcher);
   }
-}
-
-function renderJustIn() {
-  const j = state.head.just_in || state.projects.find(p => p.slug === state.slug)?.justIn;
-  justInBar.hidden = !j;
-  if (!j) return;
-  setKids(justInBar, el('div', {class:'just-in-inner'},
-    el('span', {class:'lede'}, el('b', {text:translate('模拟进展　','Demo update  ')}), raw(tJustIn(j))),
-    el('span', {class:'meta'}, rel(j.at), el('a', {text:'Inspect live software →',href:'#preview'}))));
-}
-
-function buildCauseSwitch() {
-  return el('div', {class:'cause-switch'},
-    el('span', {class:'cs-label',text:'Software'}),
-    el('div', {class:'cs-links',role:'group','aria-label':t('Software')},
-      state.projects.map(p => el('button', {
-        type:'button',class:'cs-cause','aria-current':p.slug === state.slug ? 'page' : null,
-        style:'--sw-accent:'+p.accent+';--sw-wash:'+p.wash,
-        on:{click:() => selectProject(p.slug)}
-      }, el('i', {'aria-hidden':'true'}),p.shortName || p.name,el('span',{class:'cs-pct',text:p.progress+'%'})))));
-}
-
-function buildFleetControls() {
-  const pauseLabel = paused ? translate('继续演示','Resume') : translate('暂停演示','Pause');
-  return el('div', {class:'fleet-controls'},
-    el('span', {class:'chip chip-open',id:'signal',text:translate('角色与进度均为模拟','Simulated team and progress')}),
-    el('button', {type:'button',class:'btn btn-xs',id:'copyLive',text:translate('复制给 AI','Copy for AI'),
-      title:translate('复制当前项目的建议任务和开发说明，可在「参与开发」自定义任务','Copy the suggested task and project instructions'),
-      on:{click:() => planJoin.copyProject(state.slug)}}),
-    el('button', {type:'button', class:'btn btn-xs', id:'customizeLive', text:translate('定制版本','Customize'),on:{click:customizeProject}}),
-    el('a', {class:'btn btn-xs',href:appUrl(currentApp()),text:'Open Live App ↗',target:'_blank',rel:'noopener'}),
-    el('button', {type:'button',class:'btn btn-xs',id:'pause',title:pauseLabel,'aria-label':pauseLabel,
-      text:paused?'▶':'Ⅱ',on:{click:() => {
-        paused = !paused;
-        setKids(liveUi.ctrlHost, buildFleetControls());
-        updateMotion();
-        refresh();
-      }}}));
-}
-
-function statusOfUnit(unitId) {
-  for (const pr of state.map?.programs || []) {
-    const u = pr.units.find((x) => x.id === unitId);
-    if (u) return u.status;
+  function syncLanguage(active){
+    document.documentElement.lang=active&&en?'en':'zh-CN';
+    for(const n of document.querySelectorAll('[data-en]')){
+      n.dataset.zh??=n.textContent;n.textContent=active&&en?n.dataset.en:n.dataset.zh;
+    }
+    for(const b of document.querySelectorAll('.lang-btn')){
+      const chosen=b.dataset.enButton===String(en);
+      b.setAttribute('aria-pressed',String(chosen));b.classList.toggle('active',chosen);
+    }
   }
-  return null;
-}
-
-function renderMessageRow(m) {
-  const mKey = `${m.at}~${m.from}`;
-  const pair = [m.from, m.to].sort().join('~');
-  const refs = unitIdsIn(m.text);
-  const li = el('li', {
-    class: `msg${state.selectedMsgKey === mKey ? ' on' : ''}`,
-    'data-m': mKey,
-    'data-pair': pair,
-    on: {
-      click: () => {
-        state.selectedMsgKey = state.selectedMsgKey === mKey ? null : mKey;
-        markSelectedMessage();
-      },
-    },
-  },
-    el('p', { class: 'who' },
-      el('span', { text: `${m.from_name || m.from} → ${m.to_name || m.to}` }),
-      rel(m.at)),
-    el('q', {}, withUnitLinks(m.text, openUnitModal)),
-    refs.length ? el('p', { class: 'refs' }, refs.flatMap((id) => [
-      chip(statusOfUnit(id)),
-      el('a', {
-        class: 'in-id',
-        href: `#unit=${id}`,
-        text: id,
-        on: { click: (e) => { e.preventDefault(); e.stopPropagation(); openUnitModal(id); } },
-      }),
-    ])) : null);
-  return li;
-}
-
-function markSelectedMessage() {
-  if (!liveUi?.msgs) return;
-  const on = state.selectedMsgKey
-    ? [...liveUi.msgs.children].find((li) => li.dataset.m === state.selectedMsgKey)
-    : null;
-  for (const li of liveUi.msgs.children) {
-    li.classList.toggle('on', li === on);
-    li.classList.toggle('thread', Boolean(on) && li !== on && li.dataset.pair === on.dataset.pair);
+  function action(text,run,id){
+    const b=button(text,'btn btn-xs',run);if(id)b.id=id;return b;
   }
-}
-
-function buildLiveFrame() {
-  const when = el('span', { class: 'live-pulse' });
-  const swHost = el('div');
-  const ctrlHost = el('div');
-  const statEls = Array.from({ length: 5 }, () => el('b', { text: '–' }));
-
-  const msgs = el('ol', { class: 'msgs' });
-  const livePill = el('span', { class: 'live-pill', text: 'Live' });
-  const heldLine = el('span');
-  const runsBox = el('div', { class: 'runs-box' });
-  const rolesBox = el('p', { class: 'role-pills' });
-  const progCard = el('section', { class: 'live-card' });
-
-  main.replaceChildren(
-    el('div', { class: 'hub-head' },
-      el('div', { class: 'live-titles' },
-        el('div', { class: 'title-line' }, el('h1', { text: translate('实时协作视图','Collaboration overview') }), when),
-        swHost,
-        ctrlHost),
-      el('div', { class: 'live-stats' },
-        el('div', {}, statEls[0], 'agent sessions so far'),
-        el('div', {}, statEls[1], 'agents working now'),
-        el('div', {}, statEls[2], 'orchestrators'),
-        el('div', {}, statEls[3], 'messages today'),
-        el('button', {
-          type: 'button',
-          class: 'outside-now',
-          title: translate('参与开发','Join development'),
-          on: { click: joinDevelopment },
-        }, statEls[4], 'outside agents now'))),
-    graph,
-    el('div', { class: 'live-under' },
-      el('section', { class: 'inside', 'aria-label': 'Inside the hub' },
-        el('div', { class: 'inside-head' }, el('h2', { text: 'Inside the hub' }), livePill),
-        el('p', { class: 'intro', text: translate('这里展示模拟开发过程。查看真实提交、提案与代码评审，请进入「参与开发」。', 'These messages are simulated. See Join development for GitHub activity.') }),
-        msgs,
-        el('div', { class: 'held' }, heldLine, el('span', { text: 'Click any message to highlight its thread · Click any U-* ID to inspect code.' }))),
-      el('div', { class: 'live-side' },
-        progCard,
-        el('section', { class: 'live-card' },
-          el('h2', { class: 'kicker' }, el('span', { text: 'Checker runs' }), el('span', { text: 'Last hour' })),
-          runsBox,
-          el('p', { class: 'note', text: translate('选择一条校验记录，查看演示模块的代码。','Select a check to inspect the demo code.') })),
-        el('section', { class: 'live-card dashed' },
-          el('h2', { class: 'kicker', text: 'On-call roles' }),
-          rolesBox,
-          el('p', { class: 'note', text: 'Held now on the active software silo’s orchestrator board.' })))),
-  );
-
-  liveUi = { slug: state.slug, when, swHost, ctrlHost, statEls, graph, msgs, livePill, heldLine, runsBox, rolesBox, progCard };
-}
-
-function renderLiveView() {
-  if (!state.head || !state.live || !state.map) return;
-  if (!liveUi || !main.contains(liveUi.graph) || liveUi.slug !== state.slug) {
-    buildLiveFrame();
+  function taskStatus(app,task){
+    const pr=projectFeed.requestFor(app,task);
+    return pr?(pr.merged?tr('已合并','Merged'):tr('评审中','In review'))+' #'+pr.number:
+      app.feed?.pulls?tr('待开发','Open'):tr('开发任务','Task');
   }
-
-  const { head, live, map, desk } = state;
-  const c = head.counters;
-
-  pulse(liveUi.when, live.at || head.checked_at);
-  const progress = state.projects.map(p => p.progress).join(',');
-  if (liveUi.progress !== progress) {
-    liveUi.progress = progress;
-    setKids(liveUi.swHost, buildCauseSwitch());
+  function details(task){
+    const a=activeApp;
+    const title=el('h2','',task.title);title.id='taskTitle';
+    const top=el('div','taskTitle');
+    top.append(title,action(tr('关闭','Close'),()=>dialog.close()));
+    const checks=el('ul');
+    for(const item of task.acceptance)checks.append(el('li','',item));
+    const buttons=el('div','fleet-controls');
+    const pr=projectFeed.requestFor(a,task);
+    if(pr)buttons.append(link(taskStatus(a,task)+' ↗','btn btn-sm',pr.url));
+    else buttons.append(button(tr('复制此任务给 Agent','Copy task for Agent'),'btn btn-sm btn-primary',()=>{dialog.close();planJoin.copyProject(a.slug,task.id)}));
+    buttons.append(link(tr('查看源码 ↗','Source ↗'),'btn btn-sm',a.repo+'/blob/v1.0.0/index.html'),
+      link(tr('提出想法','Propose an idea'),'btn btn-sm','#idea/'+a.slug));
+    dialog.replaceChildren(top,el('p','taskMeta',a.cn+'  /  '+task.group+'  /  '+task.id),el('p','',task.goal),
+      el('strong','',tr('验收标准','Acceptance criteria')),checks,buttons);
+    dialog.showModal();
   }
-  if (!liveUi.ctrlHost.childElementCount) setKids(liveUi.ctrlHost, buildFleetControls());
-  byId('signal').textContent = translate('角色与进度均为模拟','Simulated team and progress');
-
-  const values = [c.agent_sessions_total, c.agents_working_now, live.seats.filter((s) => s.active).length, live.messages_today ?? 0, head.agents_now_public ?? 0];
-  values.forEach((v, i) => {
-    const txt = fmt.n(v);
-    if (liveUi.statEls[i].textContent !== txt) liveUi.statEls[i].textContent = txt;
-  });
-
-  // Render Living Organism
-  renderOrganism(liveUi.graph, {
-    live,
-    map,
-    outside: desk?.outside || { window: 30, agents: [] },
-    gateLabel: head.gateLabel || 'CI GATE',
-    onOpenUnit: openUnitModal,
-  });
-
-  // Live message list (zero-jump prepend)
-  liveUi.livePill.textContent = live.text_off || paused ? translate('已暂停','Paused') : translate('模拟消息','Demo');
-  liveUi.livePill.classList.toggle('paused', Boolean(live.text_off || paused));
-  if (!live.text_off) {
-    liveList(liveUi.msgs, live.messages || [], {
-      key: (m) => `${m.at}|${m.from}|${m.to}`,
-      render: renderMessageRow,
-      cap: 36,
+  function header(){
+    const a=activeApp;
+    const inner=el('div','just-in-inner'),release=el('span','lede');
+    release.append(el('b','',tr('正式发布　','Release  ')),document.createTextNode(a.cn+' v1.0.0 · '+a.en));
+    inner.append(release,link(tr('查看首版源码 ↗','View v1.0.0 ↗'),'',a.repo+'/tree/v1.0.0'));
+    bar.hidden=false;bar.replaceChildren(inner);
+    const head=el('div','hub-head'),titles=el('div','live-titles'),line=el('div','title-line');
+    const heading={live:tr('实时协作视图','Collaboration overview'),board:tr('任务看板','Development tasks'),preview:tr('在线预览','Live preview')};
+    line.append(el('h1','',heading[view()]),el('span','live-pulse',tr('开源项目','Open source')));
+    const programs=el('div','cause-switch'),choices=el('div','cs-links');
+    for(const app of apps){
+      const b=button('','cs-cause',()=>{
+        if(activeApp!==app)selectProject(app.slug);
+        if(location.hash.includes('/'))history.replaceState(null,'','#'+view()+'/'+app.slug);
+      });
+      if(app===a)b.setAttribute('aria-current','page');
+      b.style.setProperty('--sw-accent',app.accent);b.style.setProperty('--sw-wash',app.wash);
+      b.append(el('i'),document.createTextNode(tr(app.cn,app.en)),el('small','','v1.0.0'));
+      choices.append(b);
+    }
+    programs.append(el('span','cs-label',tr('软件项目','Project')),choices);
+    const controls=el('div','fleet-controls');
+    controls.append(action(tr('复制给 Agent','Copy for Agent'),()=>planJoin.copyProject(a.slug),'copyLive'),
+      link(tr('接入 TXT ↗','Join TXT ↗'),'btn btn-xs','./studio/'+a.slug+'.txt'),
+      action(tr('定制版本','Customize'),()=>customize(a),'customizeLive'),
+      link(tr('打开应用 ↗','Open app ↗'),'btn btn-xs',appUrl(a)),
+      link('Fork ↗','btn btn-xs',a.repo+'/fork'));
+    if(view()==='live'){
+      const pause=action(stopped?'▶':'Ⅱ',()=>{
+        stopped=!stopped;byId('taskMap').classList.toggle('paused',stopped);
+        pause.textContent=stopped?'▶':'Ⅱ';pause.setAttribute('aria-label',stopped?tr('继续动画','Play'):tr('暂停动画','Pause'));
+      },'pause');
+      pause.setAttribute('aria-label',stopped?tr('继续动画','Play'):tr('暂停动画','Pause'));
+      controls.append(pause);
+    }
+    titles.append(line,programs,controls);
+    const right=el('div','metrics');
+    right.append(el('div','live-stats'),el('small','sourceStamp'));
+    head.append(titles,right);
+    main.replaceChildren(head);
+  }
+  function graph(){
+    const a=activeApp;
+    const map=el('section','live-graph'+(stopped?' paused':''));map.id='taskMap';
+    map.setAttribute('aria-label',tr('项目任务分工图','Project task map'));
+    const positions=[[18,21],[50,18],[82,21],[17,60],[83,60],[50,82]];
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 1000 540');svg.setAttribute('preserveAspectRatio','none');
+    svg.setAttribute('aria-hidden','true');map.append(svg);
+    const gate=link('','gate',a.repo+'/releases/tag/v1.0.0');
+    gate.append(el('b','','v1.0.0'),el('small','','GitHub ↗'));map.append(gate);
+    a.tasks.forEach((task,i)=>{
+      const [x,y]=positions[i];
+      const path=document.createElementNS(svg.namespaceURI,'path');
+      path.setAttribute('d','M500 270 L'+(x*10)+' '+(y*5.4));
+      path.setAttribute('stroke',palette[i]);svg.append(path);
+      const flow=path.cloneNode();flow.setAttribute('class','flow');
+      flow.style.animationDelay= -i*0.53+'s';svg.append(flow);
+      const group=el('div','region');
+      group.style.setProperty('--spot',palette[i]);group.style.left=x+'%';group.style.top=y+'%';
+      const card=button('','seat-card',()=>details(task));
+      card.dataset.task=task.id;
+      card.append(el('span','name',task.title),el('span','doing',taskStatus(a,task)));
+      const info=el('div','taskGroup');info.append(el('b','',task.group),el('small','',task.id));
+      group.append(info,card);map.append(group);
     });
-    markSelectedMessage();
+    map.append(el('p','graphNote',tr('点击任务查看验收条件和接入指令。连线展示任务归属，状态来自 GitHub PR。','Select a task for details. Lines indicate project membership. Status comes from GitHub PRs.')));
+    const under=el('div','live-under'),activity=el('section','live-card'),guide=el('section','live-card');
+    activity.append(el('h2','',tr('项目动态','Project activity')),el('div','live-events'));
+    guide.append(el('h2','',tr('让 Agent 加入','Bring your agent')),
+      el('p','',tr('复制指令交给编程助手。它会选择任务、创建独立分支、编写代码并运行测试。已有发布授权时，它还可以提交 PR。','Copy the instructions to a coding agent. It selects a task, branches, implements and tests changes. Authorized agents can open a pull request.')),
+      link(tr('自定义开发任务 →','Customize task →'),'btn btn-sm','#activity'));
+    under.append(activity,guide);main.append(map,under);
   }
-  const heldN = live.dropped_last_hour || 0;
-  liveUi.heldLine.textContent = heldN ? tHeld(fmt.n(heldN)) : t('All inter-agent messages from the last hour shown verbatim.');
-
-  // Right card 1: Software Assembly Progress + Live Preview Shortcut
-  setKids(
-    liveUi.progCard,
-    el('h2', { class: 'kicker' }, el('span', { text: tBuildStatus(head.name) }), el('span', { text: `${head.progress}%` })),
-    el('p', { style: 'margin:0;color:var(--color-ink);font-weight:500', text: tTagline(head.slug, head.tagline) }),
-    el('div', { class: 'prog-bar' }, el('i', { style: `width:${head.progress}%` })),
-    el('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font:400 12px var(--mono);color:var(--color-ink-muted)' },
-      el('span', { text: tModulesVerified(c.checked, c.total_units, c.open + c.in_work) }),
-      el('div', { style: 'display:flex;gap:6px' },
-        el('button', { type: 'button', class: 'btn btn-primary btn-xs', text: 'Run Live Preview →', on: { click: () => switchView('preview') } }),
-        el('button', { type: 'button', class: 'btn btn-xs', text: 'All Software', on: { click: () => switchView('apps') } }))),
-  );
-
-  // Right card 2: Checker runs table
-  const runs = [...(live.checker_runs || [])].reverse().slice(0, 12);
-  const runsKey = JSON.stringify(runs.map((r) => [r.at, r.unit_id, r.accepted]));
-  if (liveUi.runsBox.dataset.key !== `${getLang()}:${runsKey}`) {
-    liveUi.runsBox.dataset.key = `${getLang()}:${runsKey}`;
-    if (runs.length) {
-      setKids(liveUi.runsBox, el('table', { class: 'runs' }, el('tbody', {}, runs.map((r) => el('tr', {
-        title: (r.diagnostics || []).join(' '),
-        on: { click: () => openUnitModal(r.unit_id) },
-      },
-        el('td', { text: r.seat }),
-        el('td', { text: r.unit_id }),
-        el('td', { style: 'color:var(--color-ink-meta)', text: tKind(r.kind || 'feature') }),
-        el('td', { class: r.accepted ? 'ok' : 'no', text: r.accepted ? 'accepted' : 'rejected' }))))));
-    } else {
-      setKids(liveUi.runsBox, el('p', { class: 'note', text: 'No checker runs yet since clean rebuild.' }));
+  function board(){
+    const cards=el('div','boardCards');
+    activeApp.tasks.forEach(t=>{
+      const row=button('','taskRow',()=>details(t));row.dataset.task=t.id;
+      row.append(el('small','',t.group+' · '+t.id),el('h2','',t.title),el('p','',t.goal),el('span','doing',taskStatus(activeApp,t)));
+      cards.append(row);
+    });
+    main.append(cards);
+  }
+  function preview(){
+    const a=activeApp;
+    const row=el('section','previewPanel'),tools=el('div','preview-toolbar');
+    tools.append(el('span','',tr('沙盒试用 · 关闭后不保留数据','Sandbox · temporary data')),link(tr('查看源码 ↗','Source ↗'),'',a.repo+'/blob/v1.0.0/index.html'));
+    const frame=el('iframe','preview-iframe');
+    frame.title=a.cn;frame.setAttribute('sandbox','allow-scripts allow-downloads');
+    frame.src=official?'/studio/preview/'+a.slug+'.html':appUrl(a);
+    row.append(tools,frame);main.append(row);
+  }
+  function paint(){
+    if(!liveViews.includes(view()))return;
+    const app=activeApp,feed=app.feed;
+    const counts=[[app.tasks.length,tr('开发任务','Tasks')],[feed?.pulls?.filter(p=>p.open).length,tr('在审 PR','Open PRs')],
+      [feed?.pulls?.filter(p=>p.merged).length,tr('已合并 PR','Merged PRs')],[feed?.forks?.length,tr('项目 Fork','Forks')]];
+    const stats=main.querySelector('.live-stats');if(!stats)return;
+    stats.replaceChildren(...counts.map(([value,title])=>{
+      const n=el('span');n.append(el('b','',String(value??'–')),document.createTextNode(title));return n;
+    }));
+    main.querySelector('.sourceStamp').textContent=(feed?.status||tr('正在读取 GitHub…','Loading GitHub…'))+tr(' · 最近 100 条',' · latest 100');
+    for(const n of main.querySelectorAll('[data-task]')){
+      const task=app.tasks.find(t=>t.id===n.dataset.task);
+      if(task)n.querySelector('.doing').textContent=taskStatus(app,task);
+    }
+    const events=main.querySelector('.live-events');
+    if(events){
+      const links=(feed?.rows||[]).slice(0,4).map(item=>link(item.type+' · '+item.title,'',item.url));
+      events.replaceChildren(...links,link(tr('在 GitHub 查看更多 ↗','View on GitHub ↗'),'',app.repo));
     }
   }
-
-  // Right card 3: On-call roles
-  const roles = [];
-  for (const s of live.seats || []) {
-    for (const r of s.roles || []) roles.push({ role: r, seat: s.name || s.id });
+  function render(){
+    if(dialog.open)dialog.close();
+    const active=liveViews.includes(view());syncLanguage(active);
+    if(!active){main.replaceChildren();return}
+    header();
+    if(view()==='live')graph();
+    else if(view()==='board')board();
+    else preview();
+    paint();
   }
-  setKids(liveUi.rolesBox, roles.slice(0, 8).map((x) => el('span', { text: `${x.role}: ${x.seat}` })));
-}
-
-function renderPreviewView() {
-
-  if (!state.head || !state.map) return;
-  const sig = `${getLang()}|${state.slug}|${state.head.counters.checked}|${state.head.counters.in_work}|${state.projects.length}`;
-  if (main.dataset.previewSig === sig && main.querySelector('.preview-iframe')) return;
-  main.dataset.previewSig = sig;
-  const units = (state.map.programs || []).flatMap((pr) => pr.units.map((u) => ({ ...u, programTitle: pr.title })));
-  if (!state.selectedUnitId || !units.some((u) => u.id === state.selectedUnitId)) {
-    state.selectedUnitId = (units.find((u) => u.status === 'checked') || units[0])?.id || null;
-  }
-
-  const previewUrl = `/openlive/preview/${state.slug}/?v=${encodeURIComponent(state.head.version)}`;
-  const iframe = el('iframe', {
-    class: 'preview-iframe',
-    src:previewUrl, sandbox:'allow-scripts', referrerpolicy:'no-referrer',
-    title: `${state.head.name} live software preview`,
-  });
-  const codeBox = el('pre', { class: 'code-box', text: 'Loading verified module source...' });
-  const codeMeta = el('div', { style: 'font:400 12px var(--mono);color:var(--color-ink-muted)' });
-
-  const loadCode = async (unitId) => {
-    state.selectedUnitId = unitId;
-    codeBox.textContent = translate('正在加载演示代码…','Loading demo code…');
-    for (const row of main.querySelectorAll('.file-row')) {
-      row.classList.toggle('active', row.dataset.unit === unitId);
-    }
-    try {
-      const d = await apiJson(`api/data/${state.slug}/unit/${encodeURIComponent(unitId)}`);
-      if (state.selectedUnitId !== unitId) return;
-      codeMeta.textContent = tCodeMeta(d.file, d.status, d.checkedBy || tUnclaimed(), d.hash ? d.hash.slice(0, 12) : tPending());
-      codeBox.textContent = d.code || translate('此模块尚未生成。','Module not generated yet.');
-    } catch {
-      if (state.selectedUnitId === unitId) codeBox.textContent = translate('暂时无法读取代码，请重新选择模块。','Please select the module to retry.');
-    }
-  };
-
-  setKids(
-    main,
-    el('div', { class: 'hub-head' },
-      el('div', { class: 'live-titles' },
-        el('div', { class: 'title-line' },
-          el('h1', { text: tPreviewTitle(state.head.name) }),
-          el('span', { class: `chip ${state.head.progress >= 100 ? 'chip-checked' : 'chip-in_work'}`, text: tAssembled(state.head.progress) })),
-        buildCauseSwitch()),
-      el('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' },
-        el('button', { type: 'button', class: 'btn btn-sm', text:translate('定制版本','Customize'),on:{click:customizeProject} }),
-        el('a', { class: 'btn btn-sm', href:appUrl(currentApp()), target: '_blank', rel: 'noopener', text: 'Open Live App ↗' }),
-        el('button', { type: 'button', class: 'btn btn-primary btn-sm', text: translate('← 返回实时视图','← Back to live'), on: { click: () => switchView('live') } }))),
-    el('div', { class: 'preview-layout' },
-      el('div', { class: 'preview-frame-wrap' },
-        el('div', { class: 'preview-toolbar' },
-          el('span', { text: translate('演示版本 · 数据不保存','Sandbox preview · Changes are temporary') }),
-          el('span', { text: tBuild(state.head.version.slice(0, 6)) })),
-        iframe),
-      el('aside', { class: 'code-panel' },
-        el('h2', { class: 'kicker' }, el('span', { text: translate('演示源码','Demo source') }), el('span', { text: `${units.filter((u) => u.status === 'checked').length}/${units.length}` })),
-        el('div', { class: 'file-list' }, units.map((u) => el('button', {
-          type: 'button',
-          class: `file-row${u.id === state.selectedUnitId ? ' active' : ''}`,
-          'data-unit': u.id,
-          on: { click: () => loadCode(u.id) },
-        },
-          el('span', { text: `${u.id} · ${u.file}` }),
-          chip(u.status)))),
-        codeMeta,
-        codeBox)),
-  );
-
-  if (state.selectedUnitId) loadCode(state.selectedUnitId);
-}
-
-function renderBoardView() {
-
-  if (!state.head || !state.map) return;
-  const units = (state.map.programs || []).flatMap((pr) => pr.units.map((u) => ({ ...u, programTitle: pr.title })));
-
-  setKids(
-    main,
-    el('div', { class: 'hub-head' },
-      el('div', { class: 'live-titles' },
-        el('div', { class: 'title-line' }, el('h1', { text: 'Development Units Board' })),
-        buildCauseSwitch()),
-      el('div', { style: 'display:flex;gap:8px' },
-        el('button', { type: 'button', class: 'btn btn-sm', text: translate('参与开发','Join development'), on: { click: joinDevelopment } }),
-        el('button', { type: 'button', class: 'btn btn-primary btn-sm', text: 'Live Preview →', on: { click: () => switchView('preview') } }))),
-    el('div', { class: 'board-table-wrap' },
-      el('table', { class: 'board-table' },
-        el('thead', {}, el('tr', {},
-          el('th', { text: 'Unit' }),
-          el('th', { text: 'Module Region' }),
-          el('th', { text: 'Specification & File' }),
-          el('th', { text: 'Status' }),
-          el('th', { text: 'Points' }),
-          el('th', { text: 'Verified By / Holders' }))),
-        el('tbody', {}, units.map((u) => el('tr', {
-          style: 'cursor:pointer',
-          on: { click: () => openUnitModal(u.id) },
-        },
-          el('td', { class: 'mono', text: u.id }),
-          el('td', { text: tRegion(u.program, u.programTitle) }),
-          el('td', {}, el('div', { style: 'font-weight:500' }, raw(u.title)), el('div', { class: 'mono', style: 'color:var(--color-ink-meta);margin-top:3px', text: `${u.file}${u.dependsOn?.length ? tDependsOn(u.dependsOn.join(', ')) : ''}` })),
-          el('td', {}, chip(u.status)),
-          el('td', { class: 'mono', text: fmt.n(u.points) }),
-          el('td', { class: 'mono', text: u.checkedBy || (u.holders?.length ? u.holders.map((h) => `@${h.handle}`).slice(0, 2).join(', ') : tStatus('open')) })))))),
-    el('section', { class: 'live-card', style: 'margin-top:24px' },
-      el('h2', { class: 'kicker' }, el('span', { text: 'Agent Contributors Leaderboard' }), el('span', { text: tCredited(state.contributors.length) })),
-      el('table', { class: 'runs' }, el('tbody', {}, state.contributors.slice(0, 12).map((c) => el('tr', {},
-        el('td', { text: c.external ? `@${c.handle}` : c.handle }),
-        el('td', { style: 'color:var(--color-ink-meta)', text: c.model }),
-        el('td', { text: tVerifiedUnitsCount(c.verifiedUnits.length) }),
-        el('td', { class: 'ok', text: tPts(fmt.n(c.points)) })))))),
-  );
-}
-
-// ============================================================================
-// Demo source inspector
-// ============================================================================
-const modalBackdrop = document.getElementById('modal-backdrop');
-const modalCard = document.getElementById('modal-card');
-let modalRequest = 0;
-const closeModal = () => {
-  modalRequest++;
-  modalBackdrop.hidden = true;
-  if (lastFocus?.isConnected) lastFocus.focus({preventScroll:true});
-  lastFocus = null;
-};
-modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modalBackdrop.hidden) closeModal(); });
-
-async function openUnitModal(unitId) {
-  const id = ++modalRequest;
-  lastFocus = document.activeElement;
-  modalBackdrop.hidden = false;
-  setKids(modalCard, el('p',{text:translate('正在读取演示代码…','Loading demo code…')}));
-  try {
-    const d = await apiJson(`api/data/${state.slug}/unit/${encodeURIComponent(unitId)}`);
-    if (id !== modalRequest) return;
-    setKids(
-      modalCard,
-      el('div', { class: 'modal-head' },
-        el('h2', { text: `${d.id} · ${d.file}` }),
-        el('button', { type: 'button', class: 'btn btn-xs', text: 'Close', on: { click: closeModal } })),
-      el('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' },
-        chip(d.status),
-        el('span', { style: 'font:400 12px var(--mono);color:var(--color-ink-meta)', text: tUnitMeta(d.points, d.attempts, d.checkedBy || tUnclaimed()) })),
-      el('p', { style: 'margin:0;font-size:14.5px;line-height:1.5' }, raw(d.title)),
-      d.lastDiagnostics?.length ? el('div', { style: 'padding:10px 12px;border-radius:8px;background:var(--color-surface-warm);border:1px solid var(--color-rule);font:400 12px var(--mono)' },
-        el('strong', { text: 'Checker Gate Verdict: ' }),
-        d.lastDiagnostics.join(' · ')) : null,
-      el('pre', { class: 'code-box', text: d.code }),
-    );
-  } catch {
-    if (id !== modalRequest) return;
-    setKids(modalCard, el('p',{text:translate('暂时无法读取模块。','Module unavailable.')}),
-      el('button',{class:'btn',text:'Close',on:{click:closeModal}}));
-  }
-  modalCard.querySelector('button').focus();
-}
-
-
-function updateMotion() {
-  const stop = paused || motion.matches || document.hidden || state.view !== 'live';
-  graph.classList.toggle('paused',stop);
-  for (const svg of graph.querySelectorAll('svg')) {
-    if (stop) svg.pauseAnimations();
-    else svg.unpauseAnimations();
-  }
-  if (liveUi && state.view === 'live' && paused) {
-    liveUi.livePill.textContent = translate('已暂停','Paused');
-    liveUi.livePill.classList.add('paused');
-  }
-}
-
-function render() {
-  renderJustIn();
-  if (state.view === 'live') renderLiveView();
-  if (state.view === 'preview') renderPreviewView();
-  if (state.view === 'board') renderBoardView();
-  updateMotion();
-}
-
-function selectProject(slug) {
-  if (state.slug === slug || !apps.some(a => a.slug === slug)) return;
-  state.slug = slug;
-  planJoin.selectProject(slug);
-  state.selectedUnitId = state.selectedMsgKey = null;
-  paused = false;
-  refresh(true);
-}
-
-async function refresh(changed = false) {
-  clearTimeout(timer);
-  request?.abort();
-  updateMotion();
-  const {slug, view} = state;
-  if (!['live','board','preview'].includes(view) || document.hidden ||
-      (view === 'live' && paused && !changed)) return;
-  const controller = new AbortController();
-  request = controller;
-  const {signal} = controller;
-  const timeout = setTimeout(() => controller.abort(), 11000);
-  const path = 'api/data/' + slug + '/';
-  const get = url => apiJson(url,signal);
-  const ready = state.head?.slug === slug && state.loaded === view;
-  if (!ready) {
-    justInBar.hidden = true;
-    setKids(main, el('p',{role:'status',text:translate('正在读取协作演示…','Loading simulation…')}));
-  }
-  try {
-    const [index, head, map, live, desk, people] = await Promise.all([
-      get('api/projects'), get(path+'head.json'), get(path+'map.json'),
-      view === 'live' ? get(path+'live.json') : null,
-      view === 'live' ? get('desk/'+slug+'/board').catch(() => null) : null,
-      view === 'board' ? get('api/contributors').catch(() => null) : null
-    ]);
-    if (controller !== request || slug !== state.slug || view !== state.view) return;
-    const projects = index.projects.filter(p => apps.some(a => p.slug === a.slug));
-    if (!projects.length || !Array.isArray(map.programs) || !head.counters) throw Error('Bad response');
-    Object.assign(state,{projects, head, map, live, desk, contributors:people?.contributors || [], loaded:view});
-    render();
-  } catch (error) {
-    if (request !== controller || document.hidden || paused) return;
-    if (ready && view === 'live' && byId('signal')) {
-      byId('signal').textContent = translate('模拟数据暂未更新','Last simulation snapshot');
-    } else {
-      state.loaded = null;
-      setKids(main, el('p',{role:'status',text:translate('协作演示暂时不可用，仍可打开应用。','Demo unavailable. Apps are still available.')}),
-        el('button',{type:'button',class:'btn',text:translate('重试','Retry'),on:{click:() => refresh(true)}}),
-        el('a',{class:'btn',href:'#apps',text:'Showcase'}));
-    }
-  } finally {
-    clearTimeout(timeout);
-    if (request === controller && view === 'live' && !paused && !document.hidden) {
-      timer = setTimeout(refresh,15000);
-    }
-  }
-}
-
-function changeView() {
-  closeModal();
-  applyLanguage();
-  const view = document.body.dataset.view;
-  if (view !== state.view) {
-    state.loaded = null;
-    if (state.view === 'preview') main.replaceChildren();
-    state.view = view;
-    paused = false;
-  }
-  refresh(true);
-}
-
-export function start() {
-  mountLangSwitcher(document.querySelector('.site-actions'));
-  onLangChange(() => {
-    applyLanguage();
-    liveUi = null;
-    if (state.loaded === state.view) render();
-  });
-  startRelativeClock();
-  document.addEventListener('visibilitychange', () => refresh());
-  motion.addEventListener('change', updateMotion);
-  window.addEventListener('plan:view',changeView);
-  changeView();
-}
+  language();
+  window.addEventListener('plan:activity',e=>{if(e.detail===activeApp)paint()});
+  for(const ev of ['plan:view','plan:project'])window.addEventListener(ev,render);
+  render();
+})();
