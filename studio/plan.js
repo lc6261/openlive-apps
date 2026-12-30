@@ -143,7 +143,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. */
       document.head.insertBefore(css,document.querySelector('link[href*="studio/style.css"]'));
     }));
     try{
-      const [live]=await Promise.all([import('./organism.js?v=4'),...styles]);
+      const [live]=await Promise.all([import('./organism.js?v=5'),...styles]);
       live.start();
     }catch{
       get('main').replaceChildren(el('p','','协作视图暂时无法连接。'),

@@ -56,6 +56,8 @@ body:not(:is([data-view=live],[data-view=board],[data-view=preview])) #demo-badg
  .site-actions .btn{font-size:12px;padding:7px 9px}
  #count{display:none}
  #main .hub-head{gap:14px}
+ #main .fleet-controls{gap:6px}
+ #main #signal{flex-basis:100%;border:0;padding:0;background:none}
  body[data-view=preview] #main .title-line h1{font-size:clamp(22px,7vw,32px)}
  #main .preview-iframe{min-height:440px}
  #main .code-panel pre{max-width:100%}

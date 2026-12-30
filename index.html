@@ -9,10 +9,11 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <title>iHaveAPlan · 一个想法，众人实现</title>
 <meta name="description" content="提出软件想法，参与公开项目，观看多智能体协作演示，定制自己的应用。">
 <link rel="icon" href="./studio/mark.svg">
-<link rel="stylesheet" href="./studio/style.css?v=4">
-<link rel="stylesheet" href="./studio/plan.css?v=4">
+<link rel="stylesheet" href="./studio/style.css?v=5">
+<link rel="stylesheet" href="./studio/plan.css?v=5">
 <script defer src="./studio/app.js?v=4"></script>
-<script defer src="./studio/plan.js?v=4"></script>
+<script defer src="./studio/join.js?v=5"></script>
+<script defer src="./studio/plan.js?v=5"></script>
 <script defer src="./studio/activity.js?v=4"></script>
 </head>
 <body class="page-hub page-live">
@@ -45,7 +46,22 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <div class="join">
   <div class="kicker">CONTRIBUTE &nbsp; / &nbsp; GITHUB</div>
   <h1>参与开发</h1>
-  <p>从公开提案开始，先与作者约定分工。想独立试验，也可以直接派生整个仓库。</p>
+  <section class="handoff" aria-labelledby="joinHeading">
+    <div class="joinTitle"><h2 id="joinHeading">让 AI 一起开发</h2>
+      <a id="joinGuide" href="./studio/join.txt" target="_blank" rel="noopener">通用说明 TXT ↗</a>
+    </div>
+    <p>选择项目，写下想改的地方。把说明粘贴给编程助手，它就能看到源码位置、任务和验收步骤。</p>
+    <div class="joinFields">
+      <label>项目<select id="joinProject"></select></label>
+      <label>开发任务 <small>留空使用下方建议</small><textarea id="joinTask" rows="3" maxlength="1600"></textarea></label>
+    </div>
+    <div class="formActions">
+      <button class="primary" type="button" id="copyJoin">复制给 AI</button>
+      <a id="downloadJoin" download="iHaveAPlan.txt" href="./studio/join.txt">下载本次任务 TXT ↓</a>
+    </div>
+    <p class="joinHint">只复制到剪贴板或下载到本机。请勿粘贴密钥或私人信息。公开提交仍需你授权。</p>
+  </section>
+  <p>也可以直接在 GitHub 上参与，先与作者约定分工。</p>
   <ol>
     <li><a href="https://github.com/lc6261/openlive-apps/issues" target="_blank" rel="noopener">01　选择提案 ↗</a><p>找一个感兴趣的议题，在评论里说明准备实现的功能。</p></li>
     <li><a href="https://github.com/lc6261/openlive-apps/fork" target="_blank" rel="noopener">02　创建 Fork ↗</a><p>把项目复制到自己的 GitHub 账号，在独立分支修改和测试。</p></li>
@@ -67,7 +83,7 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <label for="why">谁会用？希望解决什么问题？</label><textarea maxlength="400" rows="4" id="why" required placeholder="我想在周会上看到本周到期的任务。"></textarea>
 <label for="done">如何验证成果？</label><textarea maxlength="280" rows="3" id="done" placeholder="切换到周视图，可以按日期查看任务。"></textarea>
 <p>草稿仅保存在本机。点击继续会把内容带到 GitHub，登录并确认提交后才会公开。请勿填写密钥或隐私信息。</p>
-<div class="formActions"><button id="saveDraft" type="button">保存草稿</button><button class="primary">到 GitHub 确认 ↗</button></div>
+<div class="formActions"><button id="saveDraft" type="button">保存草稿</button><button type="button" id="copyIdea" title="复制当前表单内容和开发说明，不自动提交">复制需求给 AI</button><button class="primary">到 GitHub 确认 ↗</button></div>
 <div role="status" id="ideaStatus"></div>
 </form></section>
 <section id="drafts" hidden><h2>我的想法草稿</h2><div id="draftList"></div></section>
@@ -89,6 +105,13 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. -->
 <div class="modal-backdrop" id="modal-backdrop" hidden>
   <div class="modal-card" id="modal-card" role="dialog" aria-modal="true" aria-label="模块详情"></div>
 </div>
+<div id="joinNotice" role="status" aria-live="polite" hidden></div>
+<dialog id="copyDialog" aria-labelledby="copyHeading">
+  <h2 id="copyHeading">手动复制开发说明</h2>
+  <p>浏览器未允许自动复制。请复制下方选中的文字，粘贴给 AI 编程助手。</p>
+  <textarea readonly id="manualCopy" rows="12" aria-label="本次开发说明"></textarea>
+  <form method="dialog"><button>关闭</button></form>
+</dialog>
 <dialog id="editor">
 <form id="form"><div class="dialoghead"><h2 id="dlgTitle">创建我的版本</h2><button type="button" id="close" aria-label="关闭">×</button></div>
 <p id="source"></p>

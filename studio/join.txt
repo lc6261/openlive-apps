@@ -1,0 +1,33 @@
+﻿iHaveAPlan · 给 AI 编程助手的开发说明
+
+请作为开发者参与 iHaveAPlan。先理解本次需求，再在独立分支实现一个可验证的改动，实际运行测试并交付补丁。请使用中文汇报。
+
+公开仓库 https://github.com/lc6261/openlive-apps
+主分支 main，许可 MPL-2.0
+提案 https://github.com/lc6261/openlive-apps/issues
+在审改动 https://github.com/lc6261/openlive-apps/pulls
+应用广场 https://ihaveaplan.live/#apps
+
+一、确定任务
+如果用户给出了任务、项目或 Issue，请优先遵循。若只有这份说明，先检查公开 Issue 与在审 PR，挑一个范围明确、没有重复工作的任务。没有合适任务时，检查 PulseBoard 的搜索和优先级筛选，尝试增加「重置筛选」。验收时应恢复所有卡片，不改变卡片内容、顺序或导出结果。若已有该功能，先验证并说明，不要重复实现。
+
+二、定位真实代码
+先读 README.md 和仓库内适用的开发说明。首页的角色、消息和任务看板属于模拟演示，不能据此认领真实任务。请修改仓库中的实际文件，无需向 /openlive/ 的演示接口提交代码。
+任务看板 PulseBoard    apps/pulse-kanban/index.html
+文稿编辑 InkFlow       apps/inkflow-md/index.html
+节奏鼓机 WaveLab       apps/pixel-synth/index.html
+寻路实验 PathForge     apps/pathforge/index.html
+软件广场与个人版本     index.html 和 studio/
+
+三、独立开发
+用已有工作区或克隆公开仓库。先检查 git status、远端和当前分支，保留用户未提交的修改。与现有协作者核对涉及的文件，避免重复实现。在独立分支工作，例如 feature/pulse-reset-filters。两种需求相冲突时优先保留为独立选项或分支。遇到公共接口冲突先说明影响，避免覆盖他人工作。
+四款应用使用原生 HTML、CSS 和 JavaScript。只改任务需要的文件，保留 MPL-2.0 声明、旧链接、URL 片段参数和已有 localStorage 存储键。不要提交私有数据、密钥、账号或个人配置。
+
+四、运行与验收
+在仓库根目录执行 python -m http.server 8000 --bind 127.0.0.1
+访问 http://127.0.0.1:8000/#apps 或 http://127.0.0.1:8000/apps/pulse-kanban/，将末段替换成目标应用的目录名。
+在临时浏览器中检查桌面和手机宽度、主要操作、空状态、刷新与个人版本隔离。独立部署默认进入软件广场，官网协作图依赖单独的只读服务。运行 git diff --check，逐项列明测过的内容和未验证的部分。
+
+五、交付
+报告改动文件、验收结果、遗留问题和可复现步骤。有仓库权限且用户明确授权时，可推送到自己的 Fork 并向 lc6261/openlive-apps 的 main 提交 Pull Request，附上关联 Issue 和验证方法。没有发布授权时，交付本地改动和 PR 草稿。不要直接推送主分支、强推、自动合并或部署。
+如果你无法访问仓库或执行代码，请说明限制，索取必要源文件，并尽量提供可应用的差异补丁和测试步骤。不要声称已经运行测试、认领任务或发布代码。

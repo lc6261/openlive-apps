@@ -20,6 +20,34 @@ file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 .join{display:none}
 [data-view=activity] .join{display:block;margin-bottom:38px}
 .join h1{font-size:41px}
+.handoff{margin:22px 0 32px;padding:24px;background:#fffef9;border:1px solid var(--line);border-radius:12px}
+.joinTitle,.joinFields{display:flex;gap:12px 24px;flex-wrap:wrap}
+.joinTitle{align-items:center;justify-content:space-between;margin-bottom:10px}
+.handoff a{font-size:14px}
+.joinFields{margin-top:18px}
+.joinFields label{font-size:15px;font-weight:600}
+.joinFields label:first-child{flex:1 1 230px;min-width:0}
+.joinFields label:last-child{flex:3 1 370px;min-width:0}
+.joinFields select,.joinFields textarea,#manualCopy{
+  display:block;width:100%;border-radius:6px;padding:9px 12px;border:1px solid #d6d1c5;
+  background:white;color:var(--ink);font:400 15px/1.6 system-ui,sans-serif;margin-top:7px;resize:vertical}
+.joinFields small{margin-left:6px}
+.joinFields textarea::placeholder{color:#6b665b;opacity:1}
+#studio .handoff .joinHint{font-size:13px;color:#6b665b;margin-top:12px}
+#joinNotice{position:fixed;z-index:2000;bottom:24px;left:50%;transform:translateX(-50%);width:max-content;
+  max-width:92vw;color:white;background:#22221f;box-shadow:0 4px 20px #0002;border-radius:8px;padding:12px 18px;
+  font-size:14px;line-height:1.5;pointer-events:none}
+#copyDialog{width:min(620px,93vw)}
+#manualCopy{max-height:48vh;font:14px/1.6 monospace;margin:14px 0}
+#copyDialog form{text-align:right}
+@media(max-width:600px){
+ .handoff{padding:16px}
+ .joinFields textarea,.joinFields select{font-size:16px}
+ .joinFields textarea{min-height:122px}
+ #studio .joinTitle h2{font-size:19px}
+ .handoff a{font-size:13px}
+ #studio .handoff .primary{font-size:14px;padding:8px 12px}
+}
 .join ol{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;list-style:none;padding:0;margin:26px 0}
 .join li{padding:16px 0;border-top:2px solid #b7b9ac}
 .join a{color:var(--green);font-weight:600}

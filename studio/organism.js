@@ -65,6 +65,9 @@ function buildFleetControls() {
   const pauseLabel = paused ? translate('继续演示','Resume') : translate('暂停演示','Pause');
   return el('div', {class:'fleet-controls'},
     el('span', {class:'chip chip-open',id:'signal',text:translate('角色与进度均为模拟','Simulated team and progress')}),
+    el('button', {type:'button',class:'btn btn-xs',id:'copyLive',text:translate('复制给 AI','Copy for AI'),
+      title:translate('复制当前项目的建议任务和开发说明，可在「参与开发」自定义任务','Copy the suggested task and project instructions'),
+      on:{click:() => planJoin.copyProject(state.slug)}}),
     el('button', {type:'button', class:'btn btn-xs', id:'customizeLive', text:translate('定制版本','Customize'),on:{click:customizeProject}}),
     el('a', {class:'btn btn-xs',href:appUrl(currentApp()),text:'Open Live App ↗',target:'_blank',rel:'noopener'}),
     el('button', {type:'button',class:'btn btn-xs',id:'pause',title:pauseLabel,'aria-label':pauseLabel,
@@ -449,6 +452,7 @@ function render() {
 function selectProject(slug) {
   if (state.slug === slug || !apps.some(a => a.slug === slug)) return;
   state.slug = slug;
+  planJoin.selectProject(slug);
   state.selectedUnitId = state.selectedMsgKey = null;
   paused = false;
   refresh(true);

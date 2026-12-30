@@ -13,6 +13,14 @@
 3. 在 [GitHub Issues](https://github.com/lc6261/openlive-apps/issues) 补充使用场景、讨论方案或认领任务。完成改动后提交 [Pull Request](https://github.com/lc6261/openlive-apps/pulls)，附上验证步骤。
 4. 在[版本演化](https://ihaveaplan.live/#tree)查看版本之间的关系，在[仓库动态](https://ihaveaplan.live/#activity)了解真实的 GitHub 仓库活动。
 
+## 请 AI 编程助手参与
+
+- 在[实时视图](https://ihaveaplan.live/#live)选中项目，点击「复制给 AI」。说明包含该项目的建议任务、实际源码入口和本地验收步骤。
+- 在[参与开发](https://ihaveaplan.live/#activity)可自行填写任务，复制或下载专属 TXT。已在[发起想法](https://ihaveaplan.live/#idea)填写需求时，可直接点击「复制需求给 AI」。
+- 也可以把[通用开发说明](studio/join.txt)交给能读写代码的助手。复制和下载在浏览器里完成，内容由你自行粘贴给助手。请先检查是否包含私人信息。
+
+修改应保留在独立分支中。发布 Fork、提交 Pull Request 和部署都需要相应的仓库权限与授权。助手无法执行代码时，可以请它给出补丁和可复现的测试步骤。
+
 ## 体验协作演示
 
 [首页](https://ihaveaplan.live/#live)使用 OpenLive 经典协作图。切换项目后，点击角色查看分工，点击消息里的模块编号查看演示代码。图内角色、进度、消息和校验都是模拟数据。实际开发进展请查看对应的 GitHub Issue 和 Pull Request。
